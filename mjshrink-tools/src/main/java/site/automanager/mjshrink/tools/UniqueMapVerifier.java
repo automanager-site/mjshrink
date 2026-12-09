@@ -43,6 +43,11 @@ public final class UniqueMapVerifier {
 
     /** 突き合わせの結果。 */
     public record Result(int compared, List<Mismatch> mismatches) {
+        /**
+         * 全件が一致したかを返す。
+         *
+         * @return 一致しない字がなければ {@code true}
+         */
         public boolean ok() {
             return mismatches.isEmpty();
         }
@@ -51,6 +56,15 @@ public final class UniqueMapVerifier {
     private UniqueMapVerifier() {
     }
 
+    /**
+     * 一意な変換表と、{@code shrinker} の判定（{@link MjShrinker#decisions()}）を全件突き合わせる。
+     *
+     * @param uniqueMapJson 一意な変換表（{@code MJSU.1.2.0.json}）のパス
+     * @param shrinker      突き合わせる対象
+     * @return 突き合わせの結果。片方にしかない字も不一致に含める
+     * @throws IOException 読み込みに失敗した場合
+     * @throws IllegalArgumentException 一意な変換表の形式が想定と違う場合
+     */
     public static Result verify(Path uniqueMapJson, MjShrinker shrinker) throws IOException {
         JsonNode root = new ObjectMapper().readTree(Files.readString(uniqueMapJson, StandardCharsets.UTF_8).replaceFirst("^﻿", ""));
         JsonNode content = root.get("content");
@@ -94,6 +108,13 @@ public final class UniqueMapVerifier {
         }
     }
 
+    /**
+     * 一致しなかった字の一覧をTSV（UTF-8）に書き出す。親フォルダがなければ作る。
+     *
+     * @param result 突き合わせの結果
+     * @param tsv    書き出し先
+     * @throws IOException 書き込みに失敗した場合
+     */
     public static void writeReport(Result result, Path tsv) throws IOException {
         Files.createDirectories(tsv.toAbsolutePath().getParent());
         try (Writer w = Files.newBufferedWriter(tsv, StandardCharsets.UTF_8)) {
@@ -108,6 +129,12 @@ public final class UniqueMapVerifier {
         }
     }
 
+    /**
+     * コマンドラインから実行する。すべて一致すれば終了コード0、不一致があれば1、引数の誤りは2で終わる。
+     *
+     * @param args 一意な変換表のパスと、省略可能な不一致の一覧の書き出し先
+     * @throws IOException 読み込み・書き込みに失敗した場合
+     */
     public static void main(String[] args) throws IOException {
         if (args.length < 1 || args.length > 2) {
             System.err.println("使い方: UniqueMapVerifier <MJSU.1.2.0.json> [不一致の一覧を書き出すTSV]");

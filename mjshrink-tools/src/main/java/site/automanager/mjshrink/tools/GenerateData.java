@@ -45,6 +45,13 @@ public final class GenerateData {
     private GenerateData() {
     }
 
+    /**
+     * コマンドラインから実行する。引数はクラスの説明を参照。
+     *
+     * @param args コマンドライン引数
+     * @throws IOException 入力の読み込み、または出力の書き込みに失敗した場合
+     * @throws IllegalArgumentException 必須の引数がない場合や、入力の内容が想定と違う場合
+     */
     public static void main(String[] args) throws IOException {
         Map<String, String> opts = parse(args);
         Path shrinkMap = Path.of(require(opts, "--shrink-map"));

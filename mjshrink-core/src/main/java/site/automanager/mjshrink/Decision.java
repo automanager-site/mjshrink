@@ -6,10 +6,25 @@ package site.automanager.mjshrink;
 
 import java.util.Objects;
 
-/** 1つのMJ文字図形名に対する、既定ポリシーでの判定。 */
+/**
+ * 1つのMJ文字図形名に対する、既定ポリシーでの判定。{@link MjShrinker#decide(String)} などで得る。
+ *
+ * <pre>{@code
+ * Decision d = shrinker.decide("MJ041450").orElseThrow();
+ * if (d instanceof Decision.Convert c) {
+ *     System.out.println(c.replacement() + "（" + c.basis().label() + "）");   // 校（戸籍統一文字情報 親字・正字）
+ * } else if (d instanceof Decision.NoConversion n) {
+ *     System.out.println("変換不可: " + n.reason().label());
+ * }
+ * }</pre>
+ */
 public sealed interface Decision permits Decision.Convert, Decision.NoConversion {
 
-    /** MJ文字図形名（例: {@code MJ041450}）。 */
+    /**
+     * MJ文字図形名を返す。
+     *
+     * @return MJ文字図形名（例: {@code MJ041450}）
+     */
     String mjName();
 
     /**
@@ -21,6 +36,15 @@ public sealed interface Decision permits Decision.Convert, Decision.NoConversion
      * @param basis       根拠の種類
      */
     record Convert(String mjName, String replacement, String jisX0213, Basis basis) implements Decision {
+        /**
+         * 判定を作る。
+         *
+         * @param mjName      MJ文字図形名
+         * @param replacement 置き換え先の文字
+         * @param jisX0213    置き換え先の面区点番号
+         * @param basis       根拠の種類
+         * @throws NullPointerException いずれかの引数が {@code null} の場合
+         */
         public Convert {
             Objects.requireNonNull(mjName);
             Objects.requireNonNull(replacement);
@@ -36,6 +60,13 @@ public sealed interface Decision permits Decision.Convert, Decision.NoConversion
      * @param reason 理由
      */
     record NoConversion(String mjName, UnconvertibleReason reason) implements Decision {
+        /**
+         * 判定を作る。
+         *
+         * @param mjName MJ文字図形名
+         * @param reason 理由
+         * @throws NullPointerException いずれかの引数が {@code null} の場合
+         */
         public NoConversion {
             Objects.requireNonNull(mjName);
             Objects.requireNonNull(reason);

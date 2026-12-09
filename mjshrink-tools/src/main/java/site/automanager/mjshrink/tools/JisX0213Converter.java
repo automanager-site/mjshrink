@@ -39,6 +39,15 @@ public final class JisX0213Converter {
     private JisX0213Converter() {
     }
 
+    /**
+     * {@code JISX0213_UCS.json} を読み、TSVを書き出す。
+     *
+     * @param json {@code JISX0213_UCS.json} のパス（UTF-8。先頭の BOM は無視する）
+     * @param out  TSVの書き出し先
+     * @return 変換結果の概要
+     * @throws IOException 読み込み・書き込みに失敗した場合
+     * @throws IllegalArgumentException 想定外のキー・値・重複がある場合
+     */
     public static Summary convert(Path json, Writer out) throws IOException {
         JsonNode root = new ObjectMapper().readTree(Files.readString(json, StandardCharsets.UTF_8).replaceFirst("^﻿", ""));
         if (!root.isArray()) {

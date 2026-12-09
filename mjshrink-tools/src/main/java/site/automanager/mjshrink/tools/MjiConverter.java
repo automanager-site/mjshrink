@@ -50,6 +50,16 @@ public final class MjiConverter {
     private MjiConverter() {
     }
 
+    /**
+     * MJ文字情報一覧表（xlsx）の最初のシートを読み、TSVを書き出す。
+     *
+     * @param xlsx    MJ文字情報一覧表のパス（例: {@code mji.00602.xlsx}）
+     * @param version TSVの見出しに書く一覧表の版（例: {@code 006.02}）
+     * @param out     TSVの書き出し先
+     * @return 変換結果の概要
+     * @throws IOException 読み込み・書き込みに失敗した場合
+     * @throws IllegalArgumentException 必要な列がない場合や、値の形式・重複が想定と違う場合
+     */
     public static Summary convert(Path xlsx, String version, Writer out) throws IOException {
         List<Map<String, String>> rows = readFirstSheet(xlsx);
         if (rows.isEmpty()) {

@@ -15,27 +15,49 @@ import java.util.Optional;
 /**
  * MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤（MJ）の文字を JIS X 0213 の範囲の文字に置き換える。
  *
+ * <h2>使い方</h2>
  * <pre>{@code
- * MjShrinker shrinker = MjShrinker.getDefault();
- * ShrinkResult r = shrinker.shrink(Character.toString(0x24CBD));   // MJ041450
- * r.text();            // "校"
- * r.replacements();    // [Replacement[start=0, end=2, original=𤲽, mjName=MJ041450, replacement=校, ...]]
+ * MjShrinker shrinker = MjShrinker.getDefault();          // 1回目だけデータを読み込む（約1秒）
+ * ShrinkResult r = shrinker.shrink("髙橋" + Character.toString(0x24CBD));
+ * r.text();            // "高橋校"
+ * r.replacements();    // 髙→高（MJ028902）、𤲽→校（MJ041450）
  * r.unconvertibles();  // []
+ * if (!r.isFullyConverted()) {
+ *     // text() には JIS X 0213 の範囲外の文字が残っている。unconvertibles() で場所と理由を確かめる
+ * }
  * }</pre>
  *
- * <p>文字列は「基底の文字＋それに続く異体字セレクタ」を1文字として扱い、セレクタだけを切り離すことはない。
- * 各文字は次のように扱う。
- * <ul>
+ * <h2>文字の扱い</h2>
+ * <p>文字列は「基底の文字＋それに続く異体字セレクタ（U+FE00〜U+FE0F、U+E0100〜U+E01EF）」を1文字として扱い、
+ * セレクタだけを切り離すことはない。各文字は次のように扱う。
+ * <ol>
  *   <li>異体字セレクタなしの ASCII（U+0000〜U+007F）、JIS X 0201 の半角カタカナ（U+FF61〜U+FF9F）、
- *       および JIS X 0213 に含まれる文字は、そのまま残す（報告しない）</li>
+ *       および JIS X 0213 に含まれる文字は、そのまま残す（報告しない）。
+ *       「校」のようにMJ文字でもある字も、セレクタがなければここに当たる</li>
  *   <li>MJ文字情報一覧表の「実装したUCS」「実装したMoji_JohoコレクションIVS」「実装したSVS」に一致する文字は、
- *       そのMJ文字図形名について既定ポリシー（{@link UniqueSelection}）で判定し、置き換えるか、変換不可として報告する</li>
- *   <li>異体字セレクタ付きで、その組み合わせが一覧表にないものは、そのまま残して変換不可として報告する</li>
- *   <li>それ以外（MJ文字でもJIS X 0213の文字でもない）は、そのまま残して変換不可として報告する</li>
- * </ul>
+ *       そのMJ文字図形名について既定ポリシーで判定し、置き換える（{@link ShrinkResult#replacements()}）か、
+ *       そのまま残して報告する（{@link ShrinkResult#unconvertibles()}）。置き換えた場合、セレクタは外れる</li>
+ *   <li>異体字セレクタ付きで、その組み合わせが一覧表にないものは、そのまま残して
+ *       {@link UnconvertibleReason#UNKNOWN_VARIATION_SEQUENCE} として報告する</li>
+ *   <li>それ以外（絵文字、ハングル、Windows の全角チルダ「～」U+FF5E など）は、そのまま残して
+ *       {@link UnconvertibleReason#NOT_MJ_CHARACTER} として報告する</li>
+ * </ol>
  *
- * <p>このクラスは不変で、複数のスレッドから共有できる。データの読み込みに時間がかかるため、
- * インスタンスは使い回すこと（{@link #getDefault()} は1度だけ読み込む）。
+ * <p>Unicode の正規化（NFC など）は行わない。置き換え先の文字は、もう一度 {@link #shrink(CharSequence)} に
+ * 渡しても変わらない（置き換え先はすべて JIS X 0213 の範囲の文字）。
+ *
+ * <h2>既定ポリシー</h2>
+ * <p>候補の選び方は、IPAの参照プログラム MJ2JISX0213 の「一意な変換」を再現したもので、
+ * IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と全字で一致する。
+ * 「辞書類等による関連字」「読み・字形による類推」「法務省告示582号別表第四 その二」は使わない。
+ *
+ * <h2>スレッドと性能</h2>
+ * <p>このクラスは不変で、複数のスレッドから同時に使える。データの読み込みには時間とメモリがかかる
+ * （目安: 約1秒、ヒープ約40MB）ため、インスタンスは使い回すこと。{@link #getDefault()} は1度だけ読み込む。
+ *
+ * @see ShrinkResult
+ * @see UnconvertibleReason
+ * @see Basis
  */
 public final class MjShrinker {
 
@@ -52,29 +74,67 @@ public final class MjShrinker {
         this.decisions = Collections.unmodifiableMap(map);
     }
 
-    private static final class DefaultHolder {
-        static final MjShrinker INSTANCE = load(MjShrinker.class.getClassLoader());
-    }
+    private static volatile MjShrinker defaultInstance;
 
     /**
      * クラスパス上の mjshrink-data を読み込んだ、共有のインスタンスを返す。
      *
-     * @throws IllegalStateException mjshrink-data がクラスパスにない場合
+     * <p>最初の呼び出しでデータを読み込み、以降は同じインスタンスを返す。
+     * 読み込みに失敗した場合はインスタンスを保持しないため、次の呼び出しで再び読み込みを試みる。
+     *
+     * @return 共有のインスタンス
+     * @throws IllegalStateException mjshrink-data がクラスパスにない場合、または読み込めない・内容が不正な場合
      */
     public static MjShrinker getDefault() {
-        return DefaultHolder.INSTANCE;
+        MjShrinker s = defaultInstance;
+        if (s == null) {
+            synchronized (MjShrinker.class) {
+                s = defaultInstance;
+                if (s == null) {
+                    s = load(MjShrinker.class.getClassLoader());
+                    defaultInstance = s;
+                }
+            }
+        }
+        return s;
     }
 
     /**
-     * 指定したクラスローダーから mjshrink-data を読み込む。
+     * 指定したクラスローダーから mjshrink-data を読み込み、新しいインスタンスを作る。
      *
-     * @throws IllegalStateException mjshrink-data が見つからない場合
+     * <p>通常は {@link #getDefault()} を使う。アプリケーションサーバーやプラグインの仕組みなどで、
+     * mjshrink-core と mjshrink-data が別のクラスローダーにある場合に使う。呼び出すたびにデータを読み込む。
+     *
+     * @param loader mjshrink-data を読み込むクラスローダー
+     * @return 新しいインスタンス
+     * @throws NullPointerException  {@code loader} が {@code null} の場合
+     * @throws IllegalStateException mjshrink-data が見つからない場合、または読み込めない・内容が不正な場合
      */
     public static MjShrinker load(ClassLoader loader) {
-        return new MjShrinker(ShrinkData.load(Objects.requireNonNull(loader)));
+        Objects.requireNonNull(loader, "loader");
+        try {
+            return new MjShrinker(ShrinkData.load(loader));
+        } catch (IllegalArgumentException e) {
+            // データの値の形式が想定と違う（符号位置の表記、情報源・種別の名前など）
+            throw new IllegalStateException("mjshrink-data の内容が不正です: " + e.getMessage(), e);
+        }
     }
 
-    /** 文字列を変換する。 */
+    /**
+     * 文字列を変換する。
+     *
+     * <p>置き換えた文字は {@link ShrinkResult#replacements()}、置き換えなかった文字（変換不可）は
+     * {@link ShrinkResult#unconvertibles()} に、入力での出現順に入る。変換不可の文字は {@link ShrinkResult#text()} に
+     * 入力のまま残るため、結果が JIS X 0213 の範囲に収まったかは {@link ShrinkResult#isFullyConverted()} で確かめる。
+     *
+     * <p>報告される位置（{@code start}・{@code end}）は、<strong>入力</strong>の文字列での UTF-16 のインデックスで、
+     * 出力（{@code text()}）での位置ではない。置き換えで長さが変わる（例: 𠮷 は2単位、置き換え先の 吉 は1単位）ため、
+     * 出力での位置が必要な場合は、置き換えの一覧から計算する。
+     *
+     * @param text 変換する文字列。空でもよい
+     * @return 変換の結果
+     * @throws NullPointerException {@code text} が {@code null} の場合
+     */
     public ShrinkResult shrink(CharSequence text) {
         String s = text.toString();
         StringBuilder out = new StringBuilder(s.length());
@@ -120,27 +180,64 @@ public final class MjShrinker {
     /**
      * MJ文字図形名に対する既定ポリシーでの判定を返す。
      *
-     * @param mjName MJ文字図形名（例: {@code MJ041450}）
-     * @return MJ縮退マップに載っていないMJ文字図形名なら空
+     * <p>文字列ではなくMJ文字図形名から判定を引く。{@link #shrink(CharSequence)} と違い、
+     * JIS X 0213 に含まれる字（例: 「校」MJ013846）でも、縮退マップに従った判定を返す。
+     *
+     * <pre>{@code
+     * shrinker.decide("MJ041450");   // Optional[Convert[mjName=MJ041450, replacement=校, jisX0213=1-25-27, basis=KOSEKI_TOITSU_PARENT]]
+     * shrinker.decide("MJ007582");   // Optional[NoConversion[mjName=MJ007582, reason=NO_CANDIDATE]]
+     * shrinker.decide("MJ999999");   // Optional.empty
+     * }</pre>
+     *
+     * @param mjName MJ文字図形名（例: {@code MJ041450}）。大文字・小文字は区別する
+     * @return 判定。MJ縮退マップに載っていないMJ文字図形名なら空
+     * @throws NullPointerException {@code mjName} が {@code null} の場合
      */
     public Optional<Decision> decide(String mjName) {
-        return Optional.ofNullable(decisions.get(mjName));
+        return Optional.ofNullable(decisions.get(Objects.requireNonNull(mjName, "mjName")));
     }
 
     /**
-     * 1文字（異体字セレクタ付きならセレクタも含む）に対応するMJ文字図形名を返す。
-     * MJ文字情報一覧表の「実装したUCS」「実装したMoji_JohoコレクションIVS」「実装したSVS」で引く。
+     * 1文字に対応するMJ文字図形名を返す。
+     *
+     * <p>MJ文字情報一覧表の「実装したUCS」「実装したMoji_JohoコレクションIVS」「実装したSVS」と完全に一致する場合だけ見つかる。
+     * 「対応する互換漢字」の列は使わない（同じ値が複数のMJ文字図形名に割り当てられているため）。
+     * 一覧表で符号位置を持たない19字は、文字からは引けない。
+     *
+     * <pre>{@code
+     * shrinker.mjNameOf("髙");                                   // Optional[MJ028902]
+     * shrinker.mjNameOf("校");                                   // Optional[MJ013846]（shrink では置き換えも報告もしない）
+     * shrinker.mjNameOf(Character.toString(0x2D6DD) + Character.toString(0xE0101));  // Optional[MJ059589]
+     * shrinker.mjNameOf("校校");                                 // Optional.empty（1文字ではない）
+     * }</pre>
+     *
+     * @param character 1文字（異体字セレクタ付きの場合はセレクタも含める）
+     * @return MJ文字図形名。一覧表にない場合や、1文字でない場合は空
+     * @throws NullPointerException {@code character} が {@code null} の場合
      */
     public Optional<String> mjNameOf(String character) {
-        return Optional.ofNullable(data.mjByText.get(character));
+        return Optional.ofNullable(data.mjByText.get(Objects.requireNonNull(character, "character")));
     }
 
-    /** MJ縮退マップに載っているすべてのMJ文字図形名の判定（縮退マップでの順序）。 */
+    /**
+     * MJ縮退マップに載っているすべてのMJ文字図形名の判定を返す。
+     *
+     * <p>順序は縮退マップの順（MJ文字図形名の昇順）。全字の一覧を作る場合や、集計に使う。
+     *
+     * @return MJ文字図形名から判定への変更できないマップ（58,862字）
+     */
     public Map<String, Decision> decisions() {
         return decisions;
     }
 
-    /** 読み込んだ mjshrink-data の生成元（各データの版・SHA-256 など）。 */
+    /**
+     * 読み込んだ mjshrink-data の生成元を返す。
+     *
+     * <p>キーの例: {@code shrinkMap.version}（{@code 1.2.0}）、{@code shrinkMap.issued}、{@code mji.version}（{@code 006.02}）、
+     * 各ファイルの {@code *.file}・{@code *.sha256}・{@code *.entries}。ログに残しておくと、どの版のデータで変換したかを後から確かめられる。
+     *
+     * @return キーから値への変更できないマップ
+     */
     public Map<String, String> dataProperties() {
         return data.dataProperties;
     }

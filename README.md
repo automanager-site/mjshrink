@@ -25,11 +25,16 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 
 ## 使い方
 
+### 準備
+
 Maven Central に公開していないため、まずローカルのMavenリポジトリにインストールします。
 
 ```powershell
 .\mvnw.cmd install
 ```
+
+`mjshrink-core` と `mjshrink-data` の**両方**を依存関係に追加します。
+`mjshrink-data` を忘れると、最初の変換で `IllegalStateException`（「… がクラスパスにありません。mjshrink-core と一緒に mjshrink-data を依存関係に追加してください。」）になります。
 
 ```xml
 <dependency>
@@ -44,29 +49,67 @@ Maven Central に公開していないため、まずローカルのMavenリポ�
 </dependency>
 ```
 
+### 変換する
+
 ```java
 import site.automanager.mjshrink.*;
 
-MjShrinker shrinker = MjShrinker.getDefault();   // データを1度だけ読み込む。スレッドセーフ
+MjShrinker shrinker = MjShrinker.getDefault();   // 1回目だけデータを読み込む。以降は同じインスタンス。スレッドセーフ
 
 ShrinkResult r = shrinker.shrink("髙橋" + Character.toString(0x24CBD));
-r.text();             // "高橋校"
+r.text();               // "高橋校"
+r.isFullyConverted();   // true（変換不可の文字がない）
+
 for (Replacement rep : r.replacements()) {
-    // rep.start(), rep.end()   … 入力でのUTF-16の位置（String#substring と同じ数え方）
-    // rep.original()           … 元の字（異体字セレクタ付きならセレクタも含む）
-    // rep.mjName()             … MJ文字図形名（例: MJ041450）
-    // rep.replacement()        … 置き換え先（例: 校）
-    // rep.jisX0213()           … 置き換え先の面区点番号（例: 1-25-27）
-    // rep.basis()              … 根拠の種類（例: Basis.KOSEKI_TOITSU_PARENT）。label() で日本語名
+    rep.start();          // 0         … 入力でのUTF-16の位置（String#substring と同じ数え方）
+    rep.end();            // 1         … 終わりの位置（この位置は含まない）
+    rep.original();       // "髙"      … 元の字（異体字セレクタ付きならセレクタも含む）
+    rep.mjName();         // "MJ028902" … MJ文字図形名
+    rep.replacement();    // "高"      … 置き換え先
+    rep.jisX0213();       // "1-25-66" … 置き換え先の面区点番号
+    rep.basis().label();  // "JIS包摂規準・UCS統合規則" … 根拠
 }
 for (Unconvertible u : r.unconvertibles()) {
-    // u.start(), u.end(), u.original(), u.mjName()（MJ文字でなければ空）, u.reason()
+    u.start(); u.end(); u.original();
+    u.mjName();           // MJ文字図形名（MJ文字でなければ Optional.empty()）
+    u.reason().label();   // 理由（例: "候補なし"）
 }
-
-shrinker.decide("MJ031883");          // MJ文字図形名ごとの判定（Decision.Convert / Decision.NoConversion）
-shrinker.mjNameOf("髙");              // 文字 → MJ文字図形名
-shrinker.dataProperties();            // データの版（縮退マップ 1.2.0、MJ文字情報一覧表 006.02 など）
 ```
+
+ほかに、次のメソッドがあります。
+
+```java
+shrinker.decide("MJ031883");   // MJ文字図形名ごとの判定（Decision.Convert / Decision.NoConversion）
+shrinker.mjNameOf("髙");       // 1文字 → MJ文字図形名（Optional[MJ028902]）
+shrinker.decisions();          // 全58,862字の判定
+shrinker.dataProperties();     // データの版（shrinkMap.version=1.2.0、mji.version=006.02 など）
+```
+
+詳しくは Javadoc を参照してください（[生成方法](#javadoc)）。
+
+### 結果の使い方
+
+**変換不可の文字は、置き換え後の文字列（`text()`）に入力のまま残ります。** JIS X 0213 の範囲に収まったかは、必ず `isFullyConverted()` で確かめてください。
+
+```java
+ShrinkResult r = shrinker.shrink(input);
+if (r.isFullyConverted()) {
+    save(r.text());   // JIS X 0213（と ASCII・半角カタカナ）の範囲に収まった
+} else {
+    // どの文字を、なぜ変換できなかったかを、人が確認できるように残す
+    for (Unconvertible u : r.unconvertibles()) {
+        log.warn("位置 {}: {} を変換できません（{}）", u.start(), u.original(), u.reason().label());
+    }
+}
+```
+
+- 変換不可の文字をどう扱うか（人が確認する、「〓」などの代替文字にする、そのまま通すなど）は、利用する側で決めてください。
+  本ライブラリは、置き換え先を推測で補いません。
+- 置き換えの記録を残す場合は、`Replacement` の内容に加えて `dataProperties()`（データの版）も残すと、後から根拠をたどれます。
+- **位置（`start`・`end`）は入力の文字列での位置**で、`text()` での位置ではありません。置き換えで長さが変わることがあります
+  （例: 𠮷 U+20BB7 は2単位、置き換え先の 吉 は1単位。異体字セレクタ付きの字は、セレクタの分だけ短くなります）。
+- `original()` は、常に `input.substring(start, end)` と同じです。
+- 変換した結果をもう一度変換しても、結果は変わりません（置き換え先はすべて JIS X 0213 の範囲の文字です）。
 
 ### 文字の扱い
 
@@ -79,7 +122,7 @@ shrinker.dataProperties();            // データの版（縮退マップ 1.2.0
 | セレクタなしで JIS X 0213 に含まれる文字 | そのまま。報告しない |
 | MJ文字情報一覧表の「実装したUCS」「実装したMoji_JohoコレクションIVS」「実装したSVS」に一致する文字 | 既定ポリシーで判定し、置き換える（`replacements`）か、そのまま残して報告する（`unconvertibles`） |
 | セレクタ付きで、その組み合わせが一覧表にない文字 | そのまま残して報告する（`UNKNOWN_VARIATION_SEQUENCE`） |
-| 上のいずれでもない文字（絵文字、ハングルなど） | そのまま残して報告する（`NOT_MJ_CHARACTER`） |
+| 上のいずれでもない文字（絵文字、ハングル、Windows の「～」など） | そのまま残して報告する（`NOT_MJ_CHARACTER`） |
 
 - ASCII と JIS X 0201 の半角カタカナは JIS X 0213 に含まれませんが、JIS X 0213 を扱うシステムの多くは JIS X 0201 も一緒に扱えるため、
   対象外としてそのまま残し、報告しません。
@@ -87,20 +130,66 @@ shrinker.dataProperties();            // データの版（縮退マップ 1.2.0
   結合文字列（例: か゚ = U+304B U+309A）は、構成する符号位置をそれぞれ範囲内として扱います。
 - セレクタ付きの字が一覧表に登録されていれば、基底の文字が JIS X 0213 の範囲内でも縮退マップに従います。
   たとえば MJ006457（U+4E9F U+E0102）は、例外リストにより「丞」に置き換わります（セレクタは外れます）。
+  置き換えなかった字は、セレクタも含めてそのまま残ります。
 - MJ文字情報一覧表の「対応する互換漢字」は、入力の照合に使っていません。Ver.006.02 ではこの列の値101件のうち7件
   （U+FA10 など）が複数のMJ文字図形名に割り当てられており、文字から MJ文字図形名を一意に引けないためです。
   互換漢字は、「実装したUCS」として登録されている場合だけ MJ文字として扱います。
+- 一覧表で符号位置を持たない19字は、文字列からは引けません（`decide` で判定は引けます）。
 - Unicode の正規化（NFC など）は行いません。CJK互換漢字は正規化で別の字に変わるため、必要なら呼び出す側で扱ってください。
 
 ### 変換不可の理由（`UnconvertibleReason`）
 
-| 値 | 意味 |
-|---|---|
-| `NO_CANDIDATE` | MJ文字だが、既定ポリシーで使う情報源に候補がない（参照プログラムの「候補なし」） |
-| `EXCLUDED_BY_EXCEPTION_LIST` | 参照プログラムの例外リストで、変換先「＿」（U+FF3F）とされている。「＿」には置き換えない |
-| `UNDETERMINED` | 参照プログラムの手順では変換先が定まらない（Ver.1.2.0 のデータでは該当なし） |
-| `UNKNOWN_VARIATION_SEQUENCE` | セレクタ付きの組み合わせが、MJ文字情報一覧表にない |
-| `NOT_MJ_CHARACTER` | MJ文字でも JIS X 0213 の文字でもない（ASCII と JIS X 0201 の半角カタカナは報告しない） |
+| 値 | 意味 | MJ文字図形名 | 対処の目安 |
+|---|---|---|---|
+| `NO_CANDIDATE` | MJ文字だが、既定ポリシーで使う情報源に候補がない（参照プログラムの「候補なし」）。全58,862字のうち31,265字 | あり | 人が字形を確かめて決める |
+| `EXCLUDED_BY_EXCEPTION_LIST` | 参照プログラムの例外リストで、変換先「＿」（U+FF3F）とされている（13字）。「＿」には置き換えない | あり | 人が確かめて決める |
+| `UNDETERMINED` | 参照プログラムの手順では変換先が定まらない（Ver.1.2.0 のデータでは該当なし） | あり | 人が確かめて決める |
+| `UNKNOWN_VARIATION_SEQUENCE` | セレクタ付きの組み合わせが、MJ文字情報一覧表にない | なし | セレクタを外して扱ってよいかを判断する |
+| `NOT_MJ_CHARACTER` | MJ文字でも JIS X 0213 の文字でもない（ASCII と JIS X 0201 の半角カタカナは報告しない） | なし | 受け取る側のシステムで扱えるかを確かめる（[よくある質問](#よくある質問)） |
+
+## よくある質問
+
+**「校」や「﨑」が置き換わらないのはなぜですか。**
+セレクタなしの「校」（U+6821）や「﨑」（U+FA11、JIS X 0213 の 1-47-82）は、もともと JIS X 0213 の範囲の文字なので、そのまま残します。
+MJ文字でもありますが（`mjNameOf("校")` は MJ013846 を返します）、`shrink` では置き換えも報告もしません。
+縮退マップでの判定を知りたい場合は、`decide("MJ013846")` を使ってください。
+
+**「髙」は置き換わるのに「﨑」は置き換わらないのはなぜですか。**
+「髙」（U+9AD9）は JIS X 0213 に含まれない（Windows の拡張文字）ため、MJ文字として「高」に置き換えます。「﨑」は JIS X 0213 に含まれます。
+
+**Windows で入力した「～」「－」「―」が変換不可になります。**
+Windows（MS932）で入力した全角チルダ「～」（U+FF5E）、全角ハイフンマイナス「－」（U+FF0D）、水平線「―」（U+2015）などは、
+JIS系の「〜」（U+301C）、「−」（U+2212）、「—」（U+2014）とは別の文字です。MJ文字でもなく、判定に使う `JISX0213_UCS.json` にもないため、
+勝手に置き換えずに `NOT_MJ_CHARACTER` として報告します。
+
+- 受け取る側のシステムが MS932 で扱う場合は、むしろ JIS系の「〜」「−」「—」のほうが扱えません（Java の `windows-31j` では「?」になります）。
+  どちらに寄せるべきかは、受け取る側のシステムで決まります。
+- 置き換えるオプションは、0.3版で検討します（[docs/options-design.md](docs/options-design.md)）。
+
+**`NO_CANDIDATE` の字を何とか置き換えたいです。**
+既定ポリシーは、IPAの参照プログラムと同じ情報源だけを使います。縮退マップには「辞書類等による関連字」などの候補がある字もありますが、
+別の字を含むことがあるため、既定では使いません（例: MJ059589 の候補は 衛・衞 の2つで、どちらかに決められません）。
+これらを明示的に有効にするオプションの設計案は [docs/options-design.md](docs/options-design.md) にあります（0.1版では未実装）。
+
+**異体字セレクタ付きの字は、どう扱われますか。**
+セレクタまで含めて1文字として扱い、セレクタだけがちぎれることはありません。置き換えた場合はセレクタが外れ、
+置き換えなかった場合はセレクタも含めてそのまま残ります。報告の `original()` にもセレクタが含まれます。
+
+**出力は必ず JIS X 0213 の範囲になりますか。**
+`isFullyConverted()` が `true` のときだけです。変換不可の文字は入力のまま残ります。
+
+**どのくらい速いですか。メモリはどのくらい使いますか。**
+手元の環境（Windows、Temurin 17）での目安は、最初の `getDefault()` でのデータの読み込みが約1秒、ヒープが約40MB、
+変換は140万文字で約0.1秒です。`MjShrinker` は不変でスレッドセーフなので、1つのインスタンスを使い回してください。
+`load(ClassLoader)` は呼ぶたびにデータを読み込みます。
+
+**`MjShrinker.load(ClassLoader)` はいつ使いますか。**
+アプリケーションサーバーやプラグインの仕組みなどで、`mjshrink-core` と `mjshrink-data` が別のクラスローダーにある場合に使います。
+通常は `getDefault()` で足ります。
+
+**Unicode の正規化（NFC）をしてから渡すべきですか。**
+本ライブラリは正規化を行いません。NFC は CJK互換漢字を統合漢字に変える（例: U+FA12 晴 → U+6674 晴）ため、
+正規化すると、MJ文字図形名の判定や報告の位置が変わります。正規化が必要な場合は、その影響を確かめたうえで呼び出す側で行ってください。
 
 ## 既定ポリシー
 
@@ -165,6 +254,10 @@ IPAの参照プログラム「MJ縮退マップから一意な選択」[MJ2JISX0
 IPAの著作物であること、加工したこと、ライセンスを表示してください。詳しくは [LICENSE-DATA](LICENSE-DATA) を参照してください。
 `mjshrink-data` の jar の `META-INF` にも、同じ表示（`LICENSE-DATA`、`NOTICE`）を同梱しています。
 
+アプリケーションに組み込んで配布する場合は、jar の `META-INF` にある表示（`LICENSE`、`LICENSE-DATA`、`NOTICE`、
+`third_party/mj2jisx0213/LICENSE`）が失われないようにしてください。依存ライブラリを1つの jar にまとめるツール
+（maven-shade-plugin など）では、設定によって `META-INF` のファイルが落ちたり、同じ名前のファイルが上書きされたりします。
+
 IPAが公開している「MJ縮退マップ 一意な変換表」はリポジトリに同梱していません（突き合わせの際に手元に取得します）。
 
 ## データの生成
@@ -225,6 +318,28 @@ Maven のインストールは不要です。Maven Wrapper（`mvnw` / `mvnw.cmd`
 ```
 
 macOS・Linux では `./mvnw` を使います。
+
+### Javadoc
+
+```powershell
+.\mvnw.cmd install -DskipTests
+.\mvnw.cmd -pl mjshrink-core,mjshrink-tools javadoc:javadoc
+```
+
+`mjshrink-core/target/reports/apidocs/index.html`（tools は `mjshrink-tools/target/reports/apidocs/`）に出力されます。
+説明の抜けや誤りがあれば警告とし、警告が1つでもあれば失敗します。
+
+### 既定の文字コードを変えたテスト
+
+既定の文字コードは、Java 17 の日本語版 Windows では MS932、Java 18 以降は UTF-8 です。
+入出力が既定の文字コードに依存していないことを確かめるため、変更したときは両方でテストを実行してください。
+
+```powershell
+.\mvnw.cmd clean verify "-DargLine=-Dfile.encoding=MS932"
+.\mvnw.cmd clean verify "-DargLine=-Dfile.encoding=UTF-8"
+```
+
+既定の文字コードを使う誤りは、UTF-8 での実行では検出できず、MS932 での実行でだけ検出されます。
 
 ## ライセンス
 

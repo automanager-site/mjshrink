@@ -8,7 +8,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -119,7 +118,7 @@ final class ShrinkData {
                     Collections.unmodifiableSet(jisCodePoints), Collections.unmodifiableMap(exceptions),
                     Collections.unmodifiableMap(props));
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw new IllegalStateException("mjshrink-data を読み込めません: " + e.getMessage(), e);
         }
     }
 

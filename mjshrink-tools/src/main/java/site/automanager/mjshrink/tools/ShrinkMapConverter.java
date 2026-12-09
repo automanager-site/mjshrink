@@ -55,6 +55,15 @@ public final class ShrinkMapConverter {
     private ShrinkMapConverter() {
     }
 
+    /**
+     * MJ縮退マップJSONを読み、TSVを書き出す。
+     *
+     * @param json MJ縮退マップJSONのパス（UTF-8。先頭の BOM は無視する）
+     * @param out  TSVの書き出し先
+     * @return 変換結果の概要
+     * @throws IOException 読み込み・書き込みに失敗した場合
+     * @throws IllegalArgumentException 想定外のキー・型・値がある場合
+     */
     public static Summary convert(Path json, Writer out) throws IOException {
         JsonNode root = new ObjectMapper().readTree(Files.readString(json, StandardCharsets.UTF_8).replaceFirst("^﻿", ""));
         JsonNode meta = require(root, "meta");
