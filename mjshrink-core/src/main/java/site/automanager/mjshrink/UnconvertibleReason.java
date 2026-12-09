@@ -22,7 +22,10 @@ public enum UnconvertibleReason {
     /** 異体字セレクタ付きの文字だが、その組み合わせがMJ文字情報一覧表に登録されていない。 */
     UNKNOWN_VARIATION_SEQUENCE("MJ文字情報一覧表にない異体字シーケンス"),
 
-    /** MJ文字でもJIS X 0213の文字でもない（ASCIIは対象外として報告しない）。 */
+    /**
+     * MJ文字でもJIS X 0213の文字でもない。
+     * ASCII（U+0000〜U+007F）と JIS X 0201 の半角カタカナ（U+FF61〜U+FF9F）は対象外として報告しない。
+     */
     NOT_MJ_CHARACTER("MJ文字でもJIS X 0213の文字でもない");
 
     private final String label;

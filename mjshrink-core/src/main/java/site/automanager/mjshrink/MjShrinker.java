@@ -26,7 +26,8 @@ import java.util.Optional;
  * <p>文字列は「基底の文字＋それに続く異体字セレクタ」を1文字として扱い、セレクタだけを切り離すことはない。
  * 各文字は次のように扱う。
  * <ul>
- *   <li>ASCII（U+0000〜U+007F）、および異体字セレクタなしで JIS X 0213 に含まれる文字は、そのまま残す（報告しない）</li>
+ *   <li>異体字セレクタなしの ASCII（U+0000〜U+007F）、JIS X 0201 の半角カタカナ（U+FF61〜U+FF9F）、
+ *       および JIS X 0213 に含まれる文字は、そのまま残す（報告しない）</li>
  *   <li>MJ文字情報一覧表の「実装したUCS」「実装したMoji_JohoコレクションIVS」「実装したSVS」に一致する文字は、
  *       そのMJ文字図形名について既定ポリシー（{@link UniqueSelection}）で判定し、置き換えるか、変換不可として報告する</li>
  *   <li>異体字セレクタ付きで、その組み合わせが一覧表にないものは、そのまま残して変換不可として報告する</li>
@@ -92,7 +93,7 @@ public final class MjShrinker {
             String element = s.substring(start, i);
             boolean hasSelector = i - start > Character.charCount(cp) || CodePoints.isVariationSelector(cp);
 
-            if (!hasSelector && (cp < 0x80 || data.jisCodePoints.contains(cp))) {
+            if (!hasSelector && (isJisX0201(cp) || data.jisCodePoints.contains(cp))) {
                 out.append(element);
                 continue;
             }
@@ -142,6 +143,14 @@ public final class MjShrinker {
     /** 読み込んだ mjshrink-data の生成元（各データの版・SHA-256 など）。 */
     public Map<String, String> dataProperties() {
         return data.dataProperties;
+    }
+
+    /**
+     * ASCII（U+0000〜U+007F）または JIS X 0201 の半角カタカナ（U+FF61〜U+FF9F）なら {@code true}。
+     * JIS X 0213 を扱うシステムの多くは JIS X 0201 も一緒に扱えるため、そのまま残して報告しない。
+     */
+    static boolean isJisX0201(int cp) {
+        return cp < 0x80 || (cp >= 0xFF61 && cp <= 0xFF9F);
     }
 
     private Decision decisionOrNoCandidate(String mj) {

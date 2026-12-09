@@ -176,18 +176,31 @@ class MjShrinkerTest {
     }
 
     @Test
-    void ASCIIとJIS_X_0213の文字はそのまま残し_報告しない() {
+    void ASCIIと半角カタカナとJIS_X_0213の文字はそのまま残し_報告しない() {
         // 﨑（U+FA11）は JIS X 0213 の 1-47-82、か゚（U+304B U+309A）は 1-04-87
-        String in = "Hello, 世界。﨑 ｱｲｳ " + cp(0x304B, 0x309A) + "\t\n";
+        // 半角カタカナ（JIS X 0201、U+FF61〜U+FF9F）は JIS X 0213 に含まれないが、対象外として報告しない
+        String in = "Hello, 世界。﨑 ｱｲｳ " + cp(0x304B, 0x309A) + "\t\n" + cp(0xFF61) + cp(0xFF9F);
         ShrinkResult r = SHRINKER.shrink(in);
-        // 半角カタカナ（JIS X 0201）は JIS X 0213 に含まれないため報告される
         assertEquals(in, r.text());
         assertTrue(r.replacements().isEmpty());
-        assertEquals(3, r.unconvertibles().size());
-        for (Unconvertible u : r.unconvertibles()) {
-            assertEquals(UnconvertibleReason.NOT_MJ_CHARACTER, u.reason());
-        }
+        assertTrue(r.unconvertibles().isEmpty(), () -> "変換不可: " + r.unconvertibles());
+        assertTrue(r.isFullyConverted());
         assertEquals("", SHRINKER.shrink("").text());
+    }
+
+    @Test
+    void 半角カタカナの範囲外の半角形は報告する() {
+        // U+FFA0（HALFWIDTH HANGUL FILLER）は半角カタカナの範囲（U+FF61〜U+FF9F）の外で、MJ・JIS X 0213 にもない
+        String in = cp(0xFFA0);
+        Unconvertible u = onlyUnconvertible(SHRINKER.shrink(in));
+        assertEquals(new Unconvertible(0, 1, in, Optional.empty(), UnconvertibleReason.NOT_MJ_CHARACTER), u);
+    }
+
+    @Test
+    void セレクタ付きの半角カタカナは_登録されていない異体字シーケンスとして報告する() {
+        String in = "ｱ" + cp(0xFE00);
+        Unconvertible u = onlyUnconvertible(SHRINKER.shrink(in));
+        assertEquals(new Unconvertible(0, 2, in, Optional.empty(), UnconvertibleReason.UNKNOWN_VARIATION_SEQUENCE), u);
     }
 
     @Test
