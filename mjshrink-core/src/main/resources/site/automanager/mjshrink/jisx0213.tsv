@@ -1,4 +1,4 @@
-# mjshrink-data: JIS X 0213 と UCS の対応、JIS水準、漢字施策
+# mjshrink-core: JIS X 0213 と UCS の対応、JIS水準、漢字施策
 # 出典: IPAの参照プログラム「MJ縮退マップから一意な選択」（MJ2JISX0213）同梱の JISX0213_UCS.json
 # https://github.com/mandel59/mj2jisx0213
 # Copyright (c) 2015 Information-technology Promotion Agency, Japan  MIT License

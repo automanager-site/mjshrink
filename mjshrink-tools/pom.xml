@@ -7,7 +7,7 @@
   <parent>
     <groupId>site.automanager</groupId>
     <artifactId>mjshrink-parent</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
   </parent>
 
   <artifactId>mjshrink-tools</artifactId>
@@ -23,11 +23,12 @@
   </licenses>
 
   <properties>
-    <!-- generate-data プロファイルの入出力（既定値は作業用フォルダ work/ と mjshrink-data のリソース） -->
+    <!-- generate-data プロファイルの入出力（既定値は作業用フォルダ work/ と、mjshrink-data・mjshrink-core のリソース） -->
     <mjshrink.shrinkMap>${mjshrink.workDir}/MJShrinkMap.1.2.0.json</mjshrink.shrinkMap>
     <mjshrink.mji>${mjshrink.workDir}/mji.00602.xlsx</mjshrink.mji>
     <mjshrink.jisx0213>${mjshrink.workDir}/JISX0213_UCS.json</mjshrink.jisx0213>
     <mjshrink.dataOut>${mjshrink.rootDir}/mjshrink-data/src/main/resources/site/automanager/mjshrink/data</mjshrink.dataOut>
+    <mjshrink.coreOut>${mjshrink.rootDir}/mjshrink-core/src/main/resources/site/automanager/mjshrink</mjshrink.coreOut>
   </properties>
 
   <dependencies>
@@ -68,7 +69,7 @@
 
   <profiles>
     <!--
-      mjshrink-data のデータを生成する（通常のビルドには含めない）。
+      mjshrink-data と mjshrink-core のデータを生成する（通常のビルドには含めない）。
       ./mvnw -pl mjshrink-tools -am -P generate-data -DskipTests process-classes
     -->
     <profile>
@@ -96,6 +97,8 @@
                     <argument>${mjshrink.jisx0213}</argument>
                     <argument>--out</argument>
                     <argument>${mjshrink.dataOut}</argument>
+                    <argument>--core-out</argument>
+                    <argument>${mjshrink.coreOut}</argument>
                   </arguments>
                 </configuration>
               </execution>

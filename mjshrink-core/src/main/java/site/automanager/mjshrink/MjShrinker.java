@@ -231,9 +231,10 @@ public final class MjShrinker {
     }
 
     /**
-     * 読み込んだ mjshrink-data の生成元を返す。
+     * 読み込んだデータの生成元を返す。
      *
-     * <p>キーの例: {@code shrinkMap.version}（{@code 1.2.0}）、{@code shrinkMap.issued}、{@code mji.version}（{@code 006.02}）、
+     * <p>mjshrink-data の生成元と、mjshrink-core に同梱の JIS X 0213 の表の生成元（{@code jisx0213.*}）をまとめ、キーの順に並べたもの。
+     * キーの例: {@code shrinkMap.version}（{@code 1.2.0}）、{@code shrinkMap.issued}、{@code mji.version}（{@code 006.02}）、
      * 各ファイルの {@code *.file}・{@code *.sha256}・{@code *.entries}。ログに残しておくと、どの版のデータで変換したかを後から確かめられる。
      *
      * @return キーから値への変更できないマップ

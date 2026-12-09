@@ -19,17 +19,22 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * mjshrink-data のデータを生成するコマンド。
+ * mjshrink-data と mjshrink-core のデータを生成するコマンド。
  *
  * <pre>
  * GenerateData --shrink-map work/MJShrinkMap.1.2.0.json
  *              --mji work/mji.00602.xlsx
  *              --jisx0213 work/JISX0213_UCS.json
  *              --out mjshrink-data/src/main/resources/site/automanager/mjshrink/data
+ *              --core-out mjshrink-core/src/main/resources/site/automanager/mjshrink
  *              [--mji-version 006.02]
  * </pre>
  *
- * <p>出力: {@code mjshrinkmap.tsv}、{@code mji.tsv}、{@code jisx0213.tsv}、{@code mjshrink-data.properties}。
+ * <p>出力:
+ * <ul>
+ *   <li>{@code --out}（mjshrink-data、CC BY-SA 2.1 JP）: {@code mjshrinkmap.tsv}、{@code mji.tsv}、{@code mjshrink-data.properties}</li>
+ *   <li>{@code --core-out}（mjshrink-core、MIT）: {@code jisx0213.tsv}、{@code jisx0213.properties}</li>
+ * </ul>
  * 同じ入力からは同じ出力になる（日時などは書き込まない）。
  */
 public final class GenerateData {
@@ -58,6 +63,7 @@ public final class GenerateData {
         Path mji = Path.of(require(opts, "--mji"));
         Path jis = Path.of(require(opts, "--jisx0213"));
         Path out = Path.of(require(opts, "--out"));
+        Path coreOut = Path.of(require(opts, "--core-out"));
         String mjiVersion = opts.get("--mji-version");
         if (mjiVersion == null) {
             Matcher m = MJI_FILE.matcher(mji.getFileName().toString());
@@ -73,6 +79,7 @@ public final class GenerateData {
             }
         }
         Files.createDirectories(out);
+        Files.createDirectories(coreOut);
 
         String shaMap = sha256(shrinkMap);
         String shaMji = sha256(mji);
@@ -87,7 +94,7 @@ public final class GenerateData {
         MjiConverter.Summary s2 = MjiConverter.convert(mji, mjiVersion, out.resolve("mji.tsv"));
         System.out.printf("mji.tsv: Ver.%s %d字（実装したUCS %d、IVS %d、SVS %d）%n",
                 mjiVersion, s2.rows(), s2.ucs(), s2.ivs(), s2.svs());
-        JisX0213Converter.Summary s3 = JisX0213Converter.convert(jis, out.resolve("jisx0213.tsv"));
+        JisX0213Converter.Summary s3 = JisX0213Converter.convert(jis, coreOut.resolve("jisx0213.tsv"));
         System.out.printf("jisx0213.tsv: %d字%n", s3.rows());
 
         try (Writer w = Files.newBufferedWriter(out.resolve("mjshrink-data.properties"), StandardCharsets.UTF_8)) {
@@ -101,11 +108,15 @@ public final class GenerateData {
             w.write("mji.file=" + mji.getFileName() + "\n");
             w.write("mji.sha256=" + shaMji + "\n");
             w.write("mji.entries=" + s2.rows() + "\n");
+        }
+        try (Writer w = Files.newBufferedWriter(coreOut.resolve("jisx0213.properties"), StandardCharsets.UTF_8)) {
+            w.write("# mjshrink-core に同梱の jisx0213.tsv の生成元（mjshrink-tools の GenerateData が出力）\n");
             w.write("jisx0213.file=" + jis.getFileName() + "\n");
             w.write("jisx0213.sha256=" + shaJis + "\n");
             w.write("jisx0213.entries=" + s3.rows() + "\n");
         }
-        System.out.println("出力先: " + out.toAbsolutePath());
+        System.out.println("出力先（mjshrink-data）: " + out.toAbsolutePath());
+        System.out.println("出力先（mjshrink-core）: " + coreOut.toAbsolutePath());
     }
 
     private static void checkKnown(Path p, String sha) {

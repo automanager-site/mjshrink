@@ -10,13 +10,13 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 - 候補の選び方（既定ポリシー）は、IPAの参照プログラム MJ2JISX0213 の「一意な変換」を忠実に再現しています。
   IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と全58,862字で一致することを確認しています（[突き合わせ](#一意な変換表との突き合わせ)）。
 
-バージョン 0.1.0。Java 17 以降。Maven Central には公開していません。
+バージョン 0.1.1。Java 17 以降。Maven Central には公開していません。今後の予定は [docs/roadmap.md](docs/roadmap.md) にあります。
 
 ## モジュール
 
 | artifactId | 内容 | ライセンス |
 |---|---|---|
-| `mjshrink-core` | 変換エンジン。外部ライブラリへの依存なし | MIT |
+| `mjshrink-core` | 変換エンジンと、JIS X 0213 の表（IPAの参照プログラム由来）。外部ライブラリへの依存なし | MIT |
 | `mjshrink-data` | MJ縮退マップ・MJ文字情報一覧表を加工したデータ | CC BY-SA 2.1 JP（[LICENSE-DATA](LICENSE-DATA)） |
 | `mjshrink-tools` | データの生成ツールと、一意な変換表との突き合わせツール | MIT |
 
@@ -82,7 +82,7 @@ jshell で、インストールした2つの jar を読み込み、「髙橋」�
 
 ```powershell
 $M = "$env:USERPROFILE\.m2\repository\site\automanager"
-jshell --class-path "$M\mjshrink-core\0.1.0\mjshrink-core-0.1.0.jar;$M\mjshrink-data\0.1.0\mjshrink-data-0.1.0.jar" docs\check-install.jsh
+jshell --class-path "$M\mjshrink-core\0.1.1\mjshrink-core-0.1.1.jar;$M\mjshrink-data\0.1.1\mjshrink-data-0.1.1.jar" docs\check-install.jsh
 ```
 
 `OK mjshrink MJ028902 -> U+9AD8, shrinkMap 1.2.0` と表示されれば成功です。
@@ -98,12 +98,12 @@ jshell --class-path "$M\mjshrink-core\0.1.0\mjshrink-core-0.1.0.jar;$M\mjshrink-
 <dependency>
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink-core</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 <dependency>
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink-data</artifactId>
-  <version>0.1.0</version>
+  <version>0.1.1</version>
 </dependency>
 ```
 
@@ -119,8 +119,8 @@ repositories {
 }
 
 dependencies {
-    implementation 'site.automanager:mjshrink-core:0.1.0'
-    runtimeOnly 'site.automanager:mjshrink-data:0.1.0'
+    implementation 'site.automanager:mjshrink-core:0.1.1'
+    runtimeOnly 'site.automanager:mjshrink-data:0.1.1'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -130,15 +130,15 @@ tasks.withType(JavaCompile).configureEach {
 
 **jar を直接使う**（ビルドツールを使わない場合）
 
-2つの jar（`mjshrink-core-0.1.0.jar`、`mjshrink-data-0.1.0.jar`）をクラスパスに置きます。
+2つの jar（`mjshrink-core-0.1.1.jar`、`mjshrink-data-0.1.1.jar`）をクラスパスに置きます。
 コンパイルには core だけ、実行には両方が必要です。
 
 ```powershell
-javac -encoding UTF-8 -cp mjshrink-core-0.1.0.jar -d classes src\example\Hello.java
+javac -encoding UTF-8 -cp mjshrink-core-0.1.1.jar -d classes src\example\Hello.java
 ```
 
 ```powershell
-java -cp "classes;mjshrink-core-0.1.0.jar;mjshrink-data-0.1.0.jar" example.Hello
+java -cp "classes;mjshrink-core-0.1.1.jar;mjshrink-data-0.1.1.jar" example.Hello
 ```
 
 **モジュールシステム（JPMS）**
@@ -160,16 +160,16 @@ module example {
 ```
 
 ```powershell
-javac -encoding UTF-8 --module-path mjshrink-core-0.1.0.jar -d classes src\module-info.java src\example\Hello.java
+javac -encoding UTF-8 --module-path mjshrink-core-0.1.1.jar -d classes src\module-info.java src\example\Hello.java
 ```
 
 ```powershell
-java --module-path "classes;mjshrink-core-0.1.0.jar;mjshrink-data-0.1.0.jar" -m example/example.Hello
+java --module-path "classes;mjshrink-core-0.1.1.jar;mjshrink-data-0.1.1.jar" -m example/example.Hello
 ```
 
 ### つまずきやすい点
 
-**`IllegalStateException: site/automanager/mjshrink/data/jisx0213.tsv がクラスパスにありません。…`**
+**`IllegalStateException: site/automanager/mjshrink/data/mjshrinkmap.tsv がクラスパスにありません。…`**
 `mjshrink-data` がクラスパス（モジュールパス）にありません。依存関係に追加してください。
 
 **`.\mvnw.cmd` が Java のバージョンのエラーで止まる**
@@ -390,13 +390,20 @@ IPAの参照プログラム「MJ縮退マップから一意な選択」[MJ2JISX0
 - **MJ文字情報一覧表 Ver.006.02** — IPA — <https://moji.or.jp/mojikiban/mjlist/>
   → `mji.tsv`（「MJ文字図形名」「実装したUCS」「実装したMoji_JohoコレクションIVS」「実装したSVS」の4列を取り出した。値は変更していない）
 
-`jisx0213.tsv` は、IPAの参照プログラム MJ2JISX0213 同梱の `JISX0213_UCS.json`（MIT License、Copyright (c) 2015 IPA）をTSVに展開したものです。
-参照プログラムが候補の選択に使う「JIS水準」「漢字施策」は縮退マップに含まれず、このファイルから付け加えています。
+JIS X 0213 の表（`jisx0213.tsv`）は `mjshrink-data` ではなく `mjshrink-core` に含まれます（0.1.0 では `mjshrink-data` に入っていました）。
+IPAの参照プログラム MJ2JISX0213 同梱の `JISX0213_UCS.json`（MIT License、Copyright (c) 2015 IPA）をTSVに展開したもので、
+実行時に次の2つに使います。
+
+- 候補の選択: 参照プログラムが使う「JIS水準」「漢字施策」は縮退マップに含まれないため、この表から候補に付け加えます。
+- JIS X 0213 の範囲の判定: 異体字セレクタのない字がこの表にあれば、置き換えずにそのまま残します。
+
 内容は参照プログラムの当時のまま（常用漢字2,135字・人名用漢字862字）で、更新していません。
+`dataProperties()` は、`mjshrink-data` の生成元と、この表の生成元（`jisx0213.*`）をまとめて返します。
 
 **データを改変して配布する場合は、CC BY-SA が継承されます。** 改変後のデータにも同じ（または互換の）ライセンスを適用し、
 IPAの著作物であること、加工したこと、ライセンスを表示してください。詳しくは [LICENSE-DATA](LICENSE-DATA) を参照してください。
 `mjshrink-data` の jar の `META-INF` にも、同じ表示（`LICENSE-DATA`、`NOTICE`）を同梱しています。
+`mjshrink-data` の jar に入っているのは CC BY-SA 2.1 JP のデータだけです。
 
 アプリケーションに組み込んで配布する場合は、jar の `META-INF` にある表示（`LICENSE`、`LICENSE-DATA`、`NOTICE`、
 `third_party/mj2jisx0213/LICENSE`）が失われないようにしてください。依存ライブラリを1つの jar にまとめるツール
@@ -406,8 +413,14 @@ IPAが公開している「MJ縮退マップ 一意な変換表」はリポジ�
 
 ## データの生成
 
-データの生成は通常のビルドに含めていません。`mjshrink-tools` を手動で実行して生成し、生成物
-（`mjshrink-data/src/main/resources/site/automanager/mjshrink/data/` 以下）をコミットします。
+データの生成は通常のビルドに含めていません。`mjshrink-tools` を手動で実行して生成し、生成物をコミットします。
+生成物は、ライセンスごとに次の2か所に出力されます。
+
+| 出力先 | ファイル | ライセンス |
+|---|---|---|
+| `mjshrink-data/src/main/resources/site/automanager/mjshrink/data/` | `mjshrinkmap.tsv`、`mji.tsv`、`mjshrink-data.properties` | CC BY-SA 2.1 JP |
+| `mjshrink-core/src/main/resources/site/automanager/mjshrink/` | `jisx0213.tsv`、`jisx0213.properties` | MIT |
+
 同じ入力からは同じ出力になります。
 
 1. 作業用フォルダ `work/`（Gitの管理外）に、次の3ファイルを置きます。
@@ -432,11 +445,12 @@ IPAが公開している「MJ縮退マップ 一意な変換表」はリポジ�
    .\mvnw.cmd -pl mjshrink-tools -am -P generate-data -DskipTests process-classes
    ```
 
-   入力の場所は `-Dmjshrink.shrinkMap=...`、`-Dmjshrink.mji=...`、`-Dmjshrink.jisx0213=...`、出力先は `-Dmjshrink.dataOut=...` で変えられます。
+   入力の場所は `-Dmjshrink.shrinkMap=...`、`-Dmjshrink.mji=...`、`-Dmjshrink.jisx0213=...`、出力先は `-Dmjshrink.dataOut=...`（mjshrink-data）と `-Dmjshrink.coreOut=...`（mjshrink-core）で変えられます。
    入力のSHA-256が上の表と異なる場合は警告を出します。縮退マップに未知のキーや想定外の値があれば、黙って読み飛ばさずに止まります。
-   生成元の版とSHA-256は `mjshrink-data.properties` に記録されます。
+   生成元の版とSHA-256は `mjshrink-data.properties` と `jisx0213.properties` に記録されます。
 
-3. テストを実行し（`.\mvnw.cmd verify`）、差分を確認してコミットします。
+3. テストを実行し（`.\mvnw.cmd clean verify`）、差分を確認してコミットします。
+   出力するファイルを増やしたり移したりしたときは、`clean` を付けないと前のビルドのファイルが `target/` に残り、jar に入ってしまいます。
 
 ## 一意な変換表との突き合わせ
 
@@ -449,7 +463,7 @@ Invoke-WebRequest https://moji.or.jp/wp-content/mojikiban/lab/xb657/MJSU.1.2.0.j
 ```
 
 一致しない字は、テストの失敗メッセージと `mjshrink-tools/target/unique-map-mismatches.tsv` に一覧で出力されます。
-0.1.0 時点の結果は **58,862字中 58,862字一致（不一致 0件）** です。
+0.1.1 時点の結果は **58,862字中 58,862字一致（不一致 0件）** です。
 mjshrink で変換不可の字は、参照プログラムの表記（変換先「＿」U+FF3F・1-01-18、備考「候補なし」または「別紙参照」）に読み替えて比べます。
 
 ## ビルド
@@ -500,7 +514,8 @@ GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）で、ma
 - `mjshrink-core`、`mjshrink-tools`、およびデータ以外の部分: MIT License（[LICENSE](LICENSE)、Copyright (c) 2026 automanager-site）
 - `mjshrink-data`: CC BY-SA 2.1 JP（[LICENSE-DATA](LICENSE-DATA)）
 - 次の部分は IPA の参照プログラム MJ2JISX0213（MIT License、Copyright (c) 2015 Information-technology Promotion Agency, Japan）に由来します。
-  ライセンス全文は [third_party/mj2jisx0213/LICENSE](third_party/mj2jisx0213/LICENSE) にあり、各 jar の `META-INF/third_party/mj2jisx0213/LICENSE` にも同梱しています。
+  ライセンス全文は [third_party/mj2jisx0213/LICENSE](third_party/mj2jisx0213/LICENSE) にあり、`mjshrink-core`・`mjshrink-tools` の jar の `META-INF/third_party/mj2jisx0213/LICENSE` にも同梱しています。
+  いずれも `mjshrink-core` に含まれます。
   - `UniqueSelection`（選択アルゴリズムの移植）
   - `exceptions.tsv`（例外リスト）
   - `jisx0213.tsv`（JIS X 0213 と UCS の対応・JIS水準・漢字施策）

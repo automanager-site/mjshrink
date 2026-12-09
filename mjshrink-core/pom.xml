@@ -7,7 +7,7 @@
   <parent>
     <groupId>site.automanager</groupId>
     <artifactId>mjshrink-parent</artifactId>
-    <version>0.1.0</version>
+    <version>0.1.1</version>
   </parent>
 
   <artifactId>mjshrink-core</artifactId>
@@ -20,8 +20,9 @@
       <url>https://opensource.org/licenses/MIT</url>
       <distribution>repo</distribution>
       <comments>
-        候補の選択アルゴリズムと例外リスト（exceptions.tsv）は、IPAの参照プログラム MJ2JISX0213
-        （MIT License、Copyright (c) 2015 Information-technology Promotion Agency, Japan）に由来する。
+        候補の選択アルゴリズム、例外リスト（exceptions.tsv）、JIS X 0213 の表（jisx0213.tsv）は、
+        IPAの参照プログラム MJ2JISX0213（MIT License、Copyright (c) 2015 Information-technology Promotion Agency, Japan）
+        に由来する。
       </comments>
     </license>
   </licenses>

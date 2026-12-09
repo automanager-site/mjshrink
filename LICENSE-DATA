@@ -27,19 +27,10 @@ mjshrink-data（リポジトリの mjshrink-data/ 以下、およびその jar�
 このデータを改変して配布する場合は、改変後のデータにも CC BY-SA（同一またはそれと互換のライセンス）が
 継承されます。配布する際は、IPAの著作物であること、加工したこと、およびライセンスを表示してください。
 
-例外: jisx0213.tsv
-------------------
-jisx0213.tsv（JIS X 0213 と UCS の対応、JIS水準、漢字施策）は、上記の原著作物ではなく、
-IPAの参照プログラム「MJ縮退マップから一意な選択」（MJ2JISX0213）に同梱の JISX0213_UCS.json を
-TSVに展開したものです（値は変更していない）。こちらは MIT License で提供されています。
-
-  Copyright (c) 2015 Information-technology Promotion Agency, Japan
-  https://github.com/mandel59/mj2jisx0213
-  ライセンス全文: third_party/mj2jisx0213/LICENSE
-  （jar では META-INF/third_party/mj2jisx0213/LICENSE）
-
 mjshrink-data.properties は生成元の版とSHA-256の記録です。
 
 その他のモジュール
 ------------------
 mjshrink-core と mjshrink-tools、およびリポジトリのデータ以外の部分は MIT License です（LICENSE）。
+JIS X 0213 の表（jisx0213.tsv。IPAの参照プログラム MJ2JISX0213 同梱の JISX0213_UCS.json に由来し、
+MIT License）は、0.1.1 から mjshrink-data ではなく mjshrink-core に含まれます（NOTICE を参照）。

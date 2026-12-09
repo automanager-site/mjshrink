@@ -31,6 +31,7 @@
  * <h2>データの出典</h2>
  * <p>mjshrink-data は、IPA（独立行政法人情報処理推進機構）の「MJ縮退マップ」Ver.1.2.0 と「MJ文字情報一覧表」Ver.006.02
  * を加工したもので、CC BY-SA 2.1 JP で提供される。候補の選び方は、IPAの参照プログラム MJ2JISX0213（MIT License）の
- * 「一意な変換」を Java に移したもの。
+ * 「一意な変換」を Java に移したもの。選択と JIS X 0213 の範囲の判定に使う JIS X 0213 の表は、同じ参照プログラムに
+ * 同梱の JISX0213_UCS.json（MIT License）に由来し、mjshrink-core に含まれる。
  */
 package site.automanager.mjshrink;

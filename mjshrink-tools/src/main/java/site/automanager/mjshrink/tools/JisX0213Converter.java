@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 
 /**
  * IPAの参照プログラム MJ2JISX0213 に同梱の {@code JISX0213_UCS.json}（JIS X 0213 と UCS の対応、
- * JIS水準、漢字施策）を、mjshrink-data の {@code jisx0213.tsv} に変換する。
+ * JIS水準、漢字施策）を、mjshrink-core の {@code jisx0213.tsv} に変換する。
  *
  * <p>参照プログラムは候補に「水準」「漢字施策」をこのファイルから付け加えて選択に使う。
  * 既定ポリシーを忠実に再現するため、内容は更新せずそのまま使う。
@@ -53,7 +53,7 @@ public final class JisX0213Converter {
         if (!root.isArray()) {
             throw new IllegalArgumentException("JISX0213_UCS.json が配列ではありません");
         }
-        out.write("# mjshrink-data: JIS X 0213 と UCS の対応、JIS水準、漢字施策\n");
+        out.write("# mjshrink-core: JIS X 0213 と UCS の対応、JIS水準、漢字施策\n");
         out.write("# 出典: IPAの参照プログラム「MJ縮退マップから一意な選択」（MJ2JISX0213）同梱の JISX0213_UCS.json\n");
         out.write("# https://github.com/mandel59/mj2jisx0213\n");
         out.write("# Copyright (c) 2015 Information-technology Promotion Agency, Japan  MIT License\n");
