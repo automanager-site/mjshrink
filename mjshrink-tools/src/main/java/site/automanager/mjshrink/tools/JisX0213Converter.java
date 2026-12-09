@@ -9,6 +9,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -39,7 +40,7 @@ public final class JisX0213Converter {
     }
 
     public static Summary convert(Path json, Writer out) throws IOException {
-        JsonNode root = new ObjectMapper().readTree(Files.readString(json).replaceFirst("^﻿", ""));
+        JsonNode root = new ObjectMapper().readTree(Files.readString(json, StandardCharsets.UTF_8).replaceFirst("^﻿", ""));
         if (!root.isArray()) {
             throw new IllegalArgumentException("JISX0213_UCS.json が配列ではありません");
         }
@@ -101,7 +102,7 @@ public final class JisX0213Converter {
     }
 
     static Summary convert(Path json, Path tsv) throws IOException {
-        try (Writer w = Files.newBufferedWriter(tsv)) {
+        try (Writer w = Files.newBufferedWriter(tsv, StandardCharsets.UTF_8)) {
             return convert(json, w);
         }
     }

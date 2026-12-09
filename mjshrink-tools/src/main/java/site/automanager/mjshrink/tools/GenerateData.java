@@ -7,6 +7,7 @@ package site.automanager.mjshrink.tools;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -82,7 +83,7 @@ public final class GenerateData {
         JisX0213Converter.Summary s3 = JisX0213Converter.convert(jis, out.resolve("jisx0213.tsv"));
         System.out.printf("jisx0213.tsv: %d字%n", s3.rows());
 
-        try (Writer w = Files.newBufferedWriter(out.resolve("mjshrink-data.properties"))) {
+        try (Writer w = Files.newBufferedWriter(out.resolve("mjshrink-data.properties"), StandardCharsets.UTF_8)) {
             w.write("# mjshrink-data の生成元（mjshrink-tools の GenerateData が出力）\n");
             w.write("shrinkMap.version=" + s1.version() + "\n");
             w.write("shrinkMap.issued=" + s1.issued() + "\n");

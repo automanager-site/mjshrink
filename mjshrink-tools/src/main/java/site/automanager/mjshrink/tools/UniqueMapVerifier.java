@@ -12,6 +12,7 @@ import site.automanager.mjshrink.UnconvertibleReason;
 
 import java.io.IOException;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -51,7 +52,7 @@ public final class UniqueMapVerifier {
     }
 
     public static Result verify(Path uniqueMapJson, MjShrinker shrinker) throws IOException {
-        JsonNode root = new ObjectMapper().readTree(Files.readString(uniqueMapJson).replaceFirst("^﻿", ""));
+        JsonNode root = new ObjectMapper().readTree(Files.readString(uniqueMapJson, StandardCharsets.UTF_8).replaceFirst("^﻿", ""));
         JsonNode content = root.get("content");
         if (content == null || !content.isArray()) {
             throw new IllegalArgumentException("一意な変換表の content が配列ではありません: " + uniqueMapJson);
@@ -95,7 +96,7 @@ public final class UniqueMapVerifier {
 
     public static void writeReport(Result result, Path tsv) throws IOException {
         Files.createDirectories(tsv.toAbsolutePath().getParent());
-        try (Writer w = Files.newBufferedWriter(tsv)) {
+        try (Writer w = Files.newBufferedWriter(tsv, StandardCharsets.UTF_8)) {
             w.write("# 一意な変換表との突き合わせで一致しなかった字（" + result.mismatches().size() + "件 / "
                     + result.compared() + "件）\n");
             w.write("# 列: MJ文字図形名, 表のUCS, 表のJIS X 0213, 表の備考, mjshrinkのUCS, mjshrinkのJIS X 0213, mjshrinkの根拠\n");

@@ -11,6 +11,7 @@ import javax.xml.stream.XMLStreamReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Writer;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -291,7 +292,7 @@ public final class MjiConverter {
     }
 
     static Summary convert(Path xlsx, String version, Path tsv) throws IOException {
-        try (Writer w = java.nio.file.Files.newBufferedWriter(tsv)) {
+        try (Writer w = java.nio.file.Files.newBufferedWriter(tsv, StandardCharsets.UTF_8)) {
             return convert(xlsx, version, w);
         }
     }

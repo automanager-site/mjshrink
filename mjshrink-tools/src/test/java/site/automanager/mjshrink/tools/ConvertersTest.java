@@ -43,7 +43,7 @@ class ConvertersTest {
                    "法務省戸籍法関連通達・通知": [{"種別": "戸籍統一文字情報 親字・正字", "ホップ数": 1, "JIS X 0213": "1-24-22", "UCS": "U+539F"}]},
                   {"MJ文字図形名": "MJ007582"}
                  ]}
-                """);
+                """, StandardCharsets.UTF_8);
         StringWriter out = new StringWriter();
         ShrinkMapConverter.Summary s = ShrinkMapConverter.convert(json, out);
         assertEquals(new ShrinkMapConverter.Summary("1.2.0", "2018-01-26", 2, 2, 1), s);
@@ -60,7 +60,7 @@ class ConvertersTest {
         Files.writeString(json, """
                 {"meta": {"owl:versionInfo": "9.9.9", "dct:issued": "2030-01-01"},
                  "content": [{"MJ文字図形名": "MJ000001", "新しい情報源": [{"JIS X 0213": "1-01-25", "UCS": "U+3005"}]}]}
-                """);
+                """, StandardCharsets.UTF_8);
         assertThrows(IllegalArgumentException.class, () -> ShrinkMapConverter.convert(json, new StringWriter()));
     }
 
@@ -70,7 +70,7 @@ class ConvertersTest {
         Files.writeString(json, "﻿" + """
                 [{"JISX0213": "1-25-27", "UCS": "U+6821", "水準": 1, "漢字施策": "常用漢字"},
                  {"JISX0213": "1-04-87", "UCS": "<U+304B,U+309A>", "水準": ""}]
-                """);
+                """, StandardCharsets.UTF_8);
         StringWriter out = new StringWriter();
         assertEquals(new JisX0213Converter.Summary(2), JisX0213Converter.convert(json, out));
         assertEquals(List.of("1-25-27\tU+6821\t1\t常用漢字", "1-04-87\t<U+304B,U+309A>\t\t"), dataLines(out.toString()));
