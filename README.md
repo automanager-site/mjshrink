@@ -107,6 +107,27 @@ jshell --class-path "$M\mjshrink-core\0.1.0\mjshrink-core-0.1.0.jar;$M\mjshrink-
 </dependency>
 ```
 
+**Gradle**（Gradle 8.7 で確認しています）
+
+ローカルのMavenリポジトリから取り込むため、`repositories` に `mavenLocal()` を加えます。
+`mjshrink-data` はデータだけでクラスを含まないため、`runtimeOnly` で足ります。
+
+```groovy
+repositories {
+    mavenLocal()
+    mavenCentral()   // ほかの依存ライブラリ用
+}
+
+dependencies {
+    implementation 'site.automanager:mjshrink-core:0.1.0'
+    runtimeOnly 'site.automanager:mjshrink-data:0.1.0'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'   // 日本語を書いたソースを UTF-8 として読む（つまずきやすい点を参照）
+}
+```
+
 **jar を直接使う**（ビルドツールを使わない場合）
 
 2つの jar（`mjshrink-core-0.1.0.jar`、`mjshrink-data-0.1.0.jar`）をクラスパスに置きます。
