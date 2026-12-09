@@ -1,0 +1,22 @@
+mjshrink
+Copyright (c) 2026 automanager-site
+MIT License（LICENSE を参照）
+
+このソフトウェアには、次の第三者の著作物に由来する部分が含まれます。
+
+1. MJ2JISX0213（MJ縮退マップから一意な選択）
+   Copyright (c) 2015 Information-technology Promotion Agency, Japan
+   MIT License（全文: third_party/mj2jisx0213/LICENSE、jar では META-INF/third_party/mj2jisx0213/LICENSE）
+   https://github.com/mandel59/mj2jisx0213
+   由来する部分:
+   - mjshrink-core: site.automanager.mjshrink.UniqueSelection
+       MJ2JISX0213.es Ver.0.2.1 の関数「一意な変換」を Java に移したもの
+   - mjshrink-core: site/automanager/mjshrink/exceptions.tsv
+       exceptions.js の例外リストをTSVに書き換えたもの
+   - mjshrink-data: site/automanager/mjshrink/data/jisx0213.tsv
+       JISX0213_UCS.json をTSVに展開したもの
+
+2. MJ縮退マップ Ver.1.2.0、MJ文字情報一覧表 Ver.006.02
+   独立行政法人情報処理推進機構（IPA）の著作物
+   CC BY-SA 2.1 JP（LICENSE-DATA を参照）
+   由来する部分: mjshrink-data の mjshrinkmap.tsv、mji.tsv

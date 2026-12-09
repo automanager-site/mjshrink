@@ -1,0 +1,29 @@
+# mjshrink-core: 既定ポリシーの例外リスト（19字）
+# 出典: IPAの参照プログラム「MJ縮退マップから一意な選択」MJ2JISX0213 の exceptions.js
+#   https://github.com/mandel59/mj2jisx0213 （commit 16fe410c1a31e436c1d0e2eb7047e7871b34ef4d）
+#   Copyright (c) 2015 Information-technology Promotion Agency, Japan
+#   MIT License（全文は META-INF/third_party/mj2jisx0213/LICENSE）
+# 加工内容: JavaScript の配列をTSVに書き換えた（値は変更していない）。
+# 変換先 U+FF3F（「＿」）は、参照プログラムで「変換先なし」を表す。mjshrink では置き換えずに変換不可として報告する。
+# 元のコメント: 「2015-08-17 追加 MJ004411, MJ014719, MJ038446, MJ039434 別字リンクが含まれているもの。
+#   MJ016011は、1-43-94は別字が含まれる経路なので、1-44-01を選択」
+# 列: MJ文字図形名, JIS X 0213, UCS
+MJ006457	1-30-71	U+4E1E
+MJ011815	1-56-38	U+613C
+MJ016886	1-45-07	U+53CB
+MJ020479	1-37-27	U+7E8F
+MJ057404	1-33-67	U+5DE3
+MJ019374	1-01-18	U+FF3F
+MJ034976	1-01-18	U+FF3F
+MJ035231	1-01-18	U+FF3F
+MJ038675	1-01-18	U+FF3F
+MJ056889	1-01-18	U+FF3F
+MJ057204	1-01-18	U+FF3F
+MJ057262	1-01-18	U+FF3F
+MJ057625	1-01-18	U+FF3F
+MJ057639	1-01-18	U+FF3F
+MJ016011	1-44-01	U+6F2B
+MJ004411	1-01-18	U+FF3F
+MJ014719	1-01-18	U+FF3F
+MJ038446	1-01-18	U+FF3F
+MJ039434	1-01-18	U+FF3F

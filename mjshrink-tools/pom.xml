@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>site.automanager</groupId>
+    <artifactId>mjshrink-parent</artifactId>
+    <version>0.1.0</version>
+  </parent>
+
+  <artifactId>mjshrink-tools</artifactId>
+  <name>mjshrink-tools</name>
+  <description>MJ縮退マップJSON・MJ文字情報一覧表を mjshrink-data 用の形式に変換するツールと、一意な変換表との突き合わせツール</description>
+
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+      <distribution>repo</distribution>
+    </license>
+  </licenses>
+
+  <properties>
+    <!-- generate-data プロファイルの入出力（既定値は作業用フォルダ work/ と mjshrink-data のリソース） -->
+    <mjshrink.shrinkMap>${mjshrink.workDir}/MJShrinkMap.1.2.0.json</mjshrink.shrinkMap>
+    <mjshrink.mji>${mjshrink.workDir}/mji.00602.xlsx</mjshrink.mji>
+    <mjshrink.jisx0213>${mjshrink.workDir}/JISX0213_UCS.json</mjshrink.jisx0213>
+    <mjshrink.dataOut>${mjshrink.rootDir}/mjshrink-data/src/main/resources/site/automanager/mjshrink/data</mjshrink.dataOut>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>site.automanager</groupId>
+      <artifactId>mjshrink-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>site.automanager</groupId>
+      <artifactId>mjshrink-data</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>site.automanager.mjshrink.tools</Automatic-Module-Name>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!--
+      mjshrink-data のデータを生成する（通常のビルドには含めない）。
+      ./mvnw -pl mjshrink-tools -am -P generate-data -DskipTests process-classes
+    -->
+    <profile>
+      <id>generate-data</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>generate-data</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>java</goal>
+                </goals>
+                <configuration>
+                  <mainClass>site.automanager.mjshrink.tools.GenerateData</mainClass>
+                  <arguments>
+                    <argument>--shrink-map</argument>
+                    <argument>${mjshrink.shrinkMap}</argument>
+                    <argument>--mji</argument>
+                    <argument>${mjshrink.mji}</argument>
+                    <argument>--jisx0213</argument>
+                    <argument>${mjshrink.jisx0213}</argument>
+                    <argument>--out</argument>
+                    <argument>${mjshrink.dataOut}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
+</project>

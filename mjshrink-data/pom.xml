@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>site.automanager</groupId>
+    <artifactId>mjshrink-parent</artifactId>
+    <version>0.1.0</version>
+  </parent>
+
+  <artifactId>mjshrink-data</artifactId>
+  <name>mjshrink-data</name>
+  <description>
+    MJ縮退マップ Ver.1.2.0 と MJ文字情報一覧表 Ver.006.02（いずれもIPAの著作物、CC BY-SA 2.1 JP）を
+    mjshrink-core 用に加工したデータ。mjshrink-tools で生成する。
+  </description>
+
+  <licenses>
+    <license>
+      <name>Creative Commons Attribution-ShareAlike 2.1 Japan (CC BY-SA 2.1 JP)</name>
+      <url>https://creativecommons.org/licenses/by-sa/2.1/jp/</url>
+      <distribution>repo</distribution>
+      <comments>
+        MJ縮退マップ・MJ文字情報一覧表を加工したデータ。原著作物は独立行政法人情報処理推進機構（IPA）の著作物。
+        データを改変して配布する場合は CC BY-SA が継承される。
+        jisx0213.tsv のみ、IPAの参照プログラム MJ2JISX0213 同梱の JISX0213_UCS.json（MIT License、
+        Copyright (c) 2015 Information-technology Promotion Agency, Japan）に由来する。
+      </comments>
+    </license>
+  </licenses>
+
+  <build>
+    <!-- 親のリソース設定（MITの LICENSE）を使わず、データ用の表示を META-INF に入れる -->
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <resource>
+        <directory>${mjshrink.rootDir}</directory>
+        <targetPath>META-INF</targetPath>
+        <includes>
+          <include>LICENSE-DATA</include>
+          <include>NOTICE</include>
+        </includes>
+      </resource>
+      <resource>
+        <directory>${mjshrink.rootDir}/third_party/mj2jisx0213</directory>
+        <targetPath>META-INF/third_party/mj2jisx0213</targetPath>
+        <includes>
+          <include>LICENSE</include>
+        </includes>
+      </resource>
+    </resources>
+
+    <plugins>
+      <plugin>
+        <!-- データのみでテストはない（データの検証は mjshrink-core・mjshrink-tools のテストで行う） -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <skip>true</skip>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>site.automanager.mjshrink.data</Automatic-Module-Name>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

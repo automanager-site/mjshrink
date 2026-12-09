@@ -1,0 +1,59 @@
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+.flattened-pom.xml
+
+# 作業用フォルダ: ダウンロードした縮退マップJSON・MJ文字情報一覧表・JISX0213_UCS.json・一意な変換表を置く（コミットしない）
+/work/
+# 一意な変換表は、作業用フォルダの外に置いた場合もコミットしない
+MJSU*.json
+MJShrinkMap*.json
+MJShrinkMap*.zip
+mji.*.xlsx
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse
+.classpath
+.project
+.settings/
+.factorypath
+bin/
+
+# VS Code
+.vscode/
+
+# NetBeans
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# OS
+.DS_Store
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ログ・一時ファイル
+*.log
+*.tmp
+*.swp
+*~
+hs_err_pid*
+replay_pid*

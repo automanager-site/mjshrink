@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>site.automanager</groupId>
+    <artifactId>mjshrink-parent</artifactId>
+    <version>0.1.0</version>
+  </parent>
+
+  <artifactId>mjshrink-core</artifactId>
+  <name>mjshrink-core</name>
+  <description>MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字を JIS X 0213 に縮退する変換エンジン。実行時には mjshrink-data が必要。</description>
+
+  <licenses>
+    <license>
+      <name>MIT License</name>
+      <url>https://opensource.org/licenses/MIT</url>
+      <distribution>repo</distribution>
+      <comments>
+        候補の選択アルゴリズムと例外リスト（exceptions.tsv）は、IPAの参照プログラム MJ2JISX0213
+        （MIT License、Copyright (c) 2015 Information-technology Promotion Agency, Japan）に由来する。
+      </comments>
+    </license>
+  </licenses>
+
+  <dependencies>
+    <!-- テスト専用。実行時の依存は持たない（利用者が mjshrink-data を併せて追加する） -->
+    <dependency>
+      <groupId>site.automanager</groupId>
+      <artifactId>mjshrink-data</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <configuration>
+          <archive>
+            <manifestEntries>
+              <Automatic-Module-Name>site.automanager.mjshrink</Automatic-Module-Name>
+            </manifestEntries>
+          </archive>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
