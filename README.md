@@ -23,18 +23,76 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 `mjshrink-core` は実行時に `mjshrink-data` を必要としますが、ライセンスが異なるため依存関係には含めていません。
 利用する側で両方を追加してください。
 
-## 使い方
+## 使い始める
 
-### 準備
+### 必要なもの
 
-Maven Central に公開していないため、まずローカルのMavenリポジトリにインストールします。
+- **JDK 17 以降**（Eclipse Temurin 17 で確認しています）。jshell・javac を含む JDK が必要です。
+- **環境変数 `JAVA_HOME`** を設定する場合は、JDK 17 以降のフォルダを指していること。Maven は `JAVA_HOME` があればその JDK を、なければ PATH 上の `java` を使います。
+- **Git**（ソースの取得に使います）。
+- **初回だけネット接続**。Maven Wrapper が Maven 3.9.16 の本体を、Maven がプラグインと依存ライブラリをダウンロードします。
+- Maven のインストールは不要です。
+
+JDK を確かめます。まず、PATH 上の `java` が 17 以降かを見ます。
+
+```powershell
+java -version
+```
+
+次に `JAVA_HOME` を表示します。空なら、PATH 上の `java` が使われます。
+
+```powershell
+$env:JAVA_HOME
+```
+
+値が表示された場合は、そのフォルダの JDK も 17 以降であることを確かめます。
+
+```powershell
+& "$env:JAVA_HOME\bin\java" -version
+```
+
+違っていたら、`JAVA_HOME` を設定し直してください（Windows の「システムの詳細設定」→「環境変数」）。
+**設定を変えたら、ターミナル（や IDE）を開き直します。** 開いたままのターミナルには、変更前の値が残ります。
+
+### 1. ソースを取得する
+
+```powershell
+git clone https://github.com/automanager-site/mjshrink.git
+```
+
+```powershell
+cd mjshrink
+```
+
+### 2. ローカルのMavenリポジトリにインストールする
+
+Maven Central に公開していないため、手元でビルドしてローカルのMavenリポジトリ（`%USERPROFILE%\.m2\repository`）に入れます。
 
 ```powershell
 .\mvnw.cmd install
 ```
 
-`mjshrink-core` と `mjshrink-data` の**両方**を依存関係に追加します。
-`mjshrink-data` を忘れると、最初の変換で `IllegalStateException`（「… がクラスパスにありません。mjshrink-core と一緒に mjshrink-data を依存関係に追加してください。」）になります。
+- 初回はダウンロードがあるため時間がかかります。Maven の本体は `%USERPROFILE%\.m2\wrapper\dists` に置かれます。
+- テストも実行されます。省く場合は `.\mvnw.cmd install -DskipTests` です。
+- PowerShell では、`.\` を付けずに `mvnw.cmd` と打つと「認識されません」というエラーになります。
+
+### 3. 動作を確かめる
+
+jshell で、インストールした2つの jar を読み込み、「髙橋」が「高橋」になることを確かめます。
+
+```powershell
+$M = "$env:USERPROFILE\.m2\repository\site\automanager"
+jshell --class-path "$M\mjshrink-core\0.1.0\mjshrink-core-0.1.0.jar;$M\mjshrink-data\0.1.0\mjshrink-data-0.1.0.jar" docs\check-install.jsh
+```
+
+`OK mjshrink MJ028902 -> U+9AD8, shrinkMap 1.2.0` と表示されれば成功です。
+（[docs/check-install.jsh](docs/check-install.jsh) は、コンソールの文字コードに左右されないよう、ASCII の文字だけで書いています）
+
+### 4. 自分のプロジェクトに追加する
+
+`mjshrink-core` と `mjshrink-data` の**両方**が必要です（ライセンスが異なるため、core は data に依存していません）。
+
+**Maven**
 
 ```xml
 <dependency>
@@ -48,6 +106,71 @@ Maven Central に公開していないため、まずローカルのMavenリポ�
   <version>0.1.0</version>
 </dependency>
 ```
+
+**jar を直接使う**（ビルドツールを使わない場合）
+
+2つの jar（`mjshrink-core-0.1.0.jar`、`mjshrink-data-0.1.0.jar`）をクラスパスに置きます。
+コンパイルには core だけ、実行には両方が必要です。
+
+```powershell
+javac -encoding UTF-8 -cp mjshrink-core-0.1.0.jar -d classes src\example\Hello.java
+```
+
+```powershell
+java -cp "classes;mjshrink-core-0.1.0.jar;mjshrink-data-0.1.0.jar" example.Hello
+```
+
+**モジュールシステム（JPMS）**
+
+jar に `module-info` はなく、自動モジュールとして次の名前を付けています。
+
+| jar | モジュール名 |
+|---|---|
+| `mjshrink-core` | `site.automanager.mjshrink` |
+| `mjshrink-data` | `site.automanager.mjshrink.data` |
+
+`module-info.java` には core だけを書き、2つの jar をモジュールパスに置きます。
+data を `requires` に書かなくても、モジュールパスにあれば読み込まれます（自動モジュールは、1つが使われると、モジュールパス上のほかの自動モジュールも一緒に読み込まれるため）。
+
+```java
+module example {
+    requires site.automanager.mjshrink;
+}
+```
+
+```powershell
+javac -encoding UTF-8 --module-path mjshrink-core-0.1.0.jar -d classes src\module-info.java src\example\Hello.java
+```
+
+```powershell
+java --module-path "classes;mjshrink-core-0.1.0.jar;mjshrink-data-0.1.0.jar" -m example/example.Hello
+```
+
+### つまずきやすい点
+
+**`IllegalStateException: site/automanager/mjshrink/data/jisx0213.tsv がクラスパスにありません。…`**
+`mjshrink-data` がクラスパス（モジュールパス）にありません。依存関係に追加してください。
+
+**`.\mvnw.cmd` が Java のバージョンのエラーで止まる**
+ビルドの最初に JDK 17 以降かを確かめています（maven-enforcer-plugin の `requireJavaVersion`）。
+`java -version` が 17 以降でも、`JAVA_HOME` が古い JDK を指していると止まります。上の「必要なもの」で確かめてください。
+
+**ダウンロードに失敗する（社内のプロキシなど）**
+Maven の本体の取得先は、環境変数 `MVNW_REPOURL` で社内のミラーに変えられます。
+プラグインと依存ライブラリのプロキシは、`%USERPROFILE%\.m2\settings.xml` の `<proxies>` で設定します
+（[Maven のプロキシの設定](https://maven.apache.org/guides/mini/guide-proxies.html)）。
+
+**日本語を書いたソースがコンパイルできない（「エンコーディングwindows-31jにマップできません」）**
+Java 17 の日本語版 Windows では、javac は既定でソースを MS932 として読みます。UTF-8 で書いたソースは、
+`javac -encoding UTF-8` を付けるか、Maven なら `<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>` を設定してください。
+
+**変換結果を表示すると「?」になる**
+表示だけの問題で、変換は正しく行われています。Java 17 の日本語版 Windows では、標準出力をファイルやパイプに受けると MS932 で書き出されるため、
+MS932 にない字（𠮷、鷗 など）は「?」になります。
+結果を確かめるときは、`Files.writeString(path, r.text(), StandardCharsets.UTF_8)` のように UTF-8 を指定してファイルに書くか、
+符号位置（`String.codePoints()`）で比べてください。Java 17 では `-Dfile.encoding=UTF-8` を付けると、標準出力も UTF-8 になります。
+
+## 使い方
 
 ### 変換する
 
@@ -310,7 +433,7 @@ mjshrink で変換不可の字は、参照プログラムの表記（変換先�
 
 ## ビルド
 
-Maven のインストールは不要です。Maven Wrapper（`mvnw` / `mvnw.cmd`）が Maven 3.9.16 を取得して使います。JDK 17 以降と、正しい `JAVA_HOME` が必要です。
+Maven のインストールは不要です。Maven Wrapper（`mvnw` / `mvnw.cmd`）が Maven 3.9.16 を取得して使います。JDK 17 以降が必要です（[使い始める](#使い始める)）。
 
 ```powershell
 .\mvnw.cmd verify      # ビルドとテスト
