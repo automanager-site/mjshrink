@@ -485,6 +485,16 @@ macOS・Linux では `./mvnw` を使います。
 
 既定の文字コードを使う誤りは、UTF-8 での実行では検出できず、MS932 での実行でだけ検出されます。
 
+### CI
+
+GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）で、main へのプッシュとプルリクエストのたびに次を実行します。
+
+- Windows と Linux で、既定の文字コードを MS932 と UTF-8 にしたテスト（Java 17）。テストが実際にその文字コードで動いたことも確かめます
+- Java 21 でのテスト
+- Javadoc の生成（警告があれば失敗）
+
+一意な変換表との突き合わせは、変換表をリポジトリに置かないため CI では実行しません。データを生成し直したときは、手元で実行してください。
+
 ## ライセンス
 
 - `mjshrink-core`、`mjshrink-tools`、およびデータ以外の部分: MIT License（[LICENSE](LICENSE)、Copyright (c) 2026 automanager-site）

@@ -1,0 +1,101 @@
+# ビルドとテスト（README の「ビルド」を参照）
+#
+# - Windows と Linux で、既定の文字コードを MS932 と UTF-8 に変えてテストする（Java 17）。
+#   既定の文字コードを使う誤りは、UTF-8 での実行では見つからず、MS932 での実行でだけ見つかるため。
+# - Java 21（既定の文字コードは UTF-8）でもテストする。
+# - Javadoc を、警告があれば失敗する設定で生成する。
+# - 一意な変換表との突き合わせ（-P verify-unique-map）は、変換表をリポジトリに置かないため、ここでは実行しない。
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, Java ${{ matrix.java }}, ${{ matrix.encoding }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        java: ['17']
+        encoding: [MS932, UTF-8]
+        include:
+          - os: ubuntu-latest
+            java: '21'
+            encoding: default
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+          cache: maven
+
+      - name: Build and test
+        run: |
+          $mvnw = if ($IsWindows) { '.\mvnw.cmd' } else { './mvnw' }
+          $mvnArgs = @('-B', '-ntp', 'verify')
+          if ('${{ matrix.encoding }}' -ne 'default') {
+            $mvnArgs += '-DargLine=-Dfile.encoding=${{ matrix.encoding }}'
+          }
+          & $mvnw @mvnArgs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Check that tests ran with the intended default encoding
+        if: matrix.encoding != 'default'
+        run: |
+          $reports = @(Get-ChildItem -Path mjshrink-core/target/surefire-reports, mjshrink-tools/target/surefire-reports -Filter 'TEST-*.xml')
+          if ($reports.Count -eq 0) { Write-Error 'テストの結果ファイルがありません'; exit 1 }
+          $wrong = foreach ($r in $reports) {
+            $suite = ([xml](Get-Content -Raw -Encoding utf8 $r.FullName)).testsuite
+            $enc = ($suite.properties.property | Where-Object name -eq 'file.encoding').value
+            if ($enc -ne '${{ matrix.encoding }}') { "$($suite.name): file.encoding=$enc" }
+          }
+          if ($wrong) { $wrong; Write-Error 'file.encoding が想定と違います'; exit 1 }
+          "$($reports.Count) 件の結果ファイルで file.encoding=${{ matrix.encoding }} を確認しました"
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: surefire-reports-${{ matrix.os }}-java${{ matrix.java }}-${{ matrix.encoding }}
+          path: '*/target/surefire-reports/'
+          if-no-files-found: ignore
+          retention-days: 7
+
+  javadoc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Install modules
+        run: ./mvnw -B -ntp install -DskipTests
+
+      - name: Generate Javadoc (fails on warnings)
+        run: ./mvnw -B -ntp -pl mjshrink-core,mjshrink-tools javadoc:javadoc
