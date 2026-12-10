@@ -107,5 +107,65 @@
         </plugins>
       </build>
     </profile>
+
+    <!--
+      性能の目安を測る（通常のビルドには含めない）。Maven とは別の JVM で実行し、結果を target/benchmark.tsv にも書き出す。
+      ./mvnw -pl mjshrink-tools -am -P benchmark process-classes
+    -->
+    <profile>
+      <id>benchmark</id>
+      <properties>
+        <mjshrink.bench.heap>2g</mjshrink.bench.heap>
+        <mjshrink.bench.scenarios>all</mjshrink.bench.scenarios>
+        <mjshrink.bench.iterations>5</mjshrink.bench.iterations>
+        <mjshrink.bench.warmup>3</mjshrink.bench.warmup>
+        <mjshrink.bench.scale>1</mjshrink.bench.scale>
+        <mjshrink.bench.threads>0</mjshrink.bench.threads>
+        <mjshrink.bench.seed>1</mjshrink.bench.seed>
+        <mjshrink.bench.out>${project.build.directory}/benchmark.tsv</mjshrink.bench.out>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>benchmark</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <!-- Maven を動かしている JDK の java を使う -->
+                  <executable>${java.home}/bin/java</executable>
+                  <arguments>
+                    <argument>-Xms${mjshrink.bench.heap}</argument>
+                    <argument>-Xmx${mjshrink.bench.heap}</argument>
+                    <argument>-classpath</argument>
+                    <classpath/>
+                    <argument>site.automanager.mjshrink.tools.Benchmark</argument>
+                    <argument>--scenarios</argument>
+                    <argument>${mjshrink.bench.scenarios}</argument>
+                    <argument>--iterations</argument>
+                    <argument>${mjshrink.bench.iterations}</argument>
+                    <argument>--warmup</argument>
+                    <argument>${mjshrink.bench.warmup}</argument>
+                    <argument>--scale</argument>
+                    <argument>${mjshrink.bench.scale}</argument>
+                    <argument>--threads</argument>
+                    <argument>${mjshrink.bench.threads}</argument>
+                    <argument>--seed</argument>
+                    <argument>${mjshrink.bench.seed}</argument>
+                    <argument>--out</argument>
+                    <argument>${mjshrink.bench.out}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
   </profiles>
 </project>
