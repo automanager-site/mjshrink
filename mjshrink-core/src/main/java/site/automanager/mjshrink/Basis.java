@@ -9,8 +9,10 @@ package site.automanager.mjshrink;
  *
  * <p>既定ポリシーは、例外リスト → JIS包摂規準・UCS統合規則 → 法務省戸籍法関連通達・通知 → 法務省告示582号別表第四 その一
  * の順に見て、最初に決まったものを根拠とする。括弧内は MJ縮退マップ Ver.1.2.0 での字数。
+ * 既定ポリシーの根拠の {@link #label()} は、IPAの参照プログラム MJ2JISX0213 が「一意な変換表」の「備考」に書く文字列と同じ。
  *
- * <p>{@link #label()} は、IPAの参照プログラム MJ2JISX0213 が「一意な変換表」の「備考」に書く文字列と同じ。
+ * <p>{@code FALLBACK_} で始まるものと {@link #MS932_SYMBOL} は、{@link ShrinkOptions} で有効にしたオプションによる根拠で、
+ * {@link #label()} は「（オプション）」で始まる。{@link #isOption()} で区別できる。
  */
 public enum Basis {
 
@@ -39,7 +41,22 @@ public enum Basis {
      * 法務省告示582号別表第四 その一（1,959字）。例: MJ000131 → 仙。
      * 参照プログラムと同じく「その一」の先頭の候補を選ぶ。ふつうは第1順位で、第2順位しかない字（44字）では第2順位になる。
      */
-    KOKUJI_582_APPENDIX4_PART1("法務省告示582号別表第四");
+    KOKUJI_582_APPENDIX4_PART1("法務省告示582号別表第四"),
+
+    /** （オプション）法務省告示582号別表第四 その二（{@link FallbackSource#KOKUJI_582_APPENDIX4_PART2}）。 */
+    FALLBACK_KOKUJI_582_APPENDIX4_PART2("（オプション）法務省告示582号別表第四 その二"),
+
+    /** （オプション）辞書類等による関連字（{@link FallbackSource#DICTIONARY_RELATED}）。 */
+    FALLBACK_DICTIONARY_RELATED("（オプション）辞書類等による関連字"),
+
+    /** （オプション）読み・字形による類推（{@link FallbackSource#READING_SHAPE_ANALOGY}）。 */
+    FALLBACK_READING_SHAPE_ANALOGY("（オプション）読み・字形による類推"),
+
+    /**
+     * （オプション）MS932 系の記号を JIS 系の記号に置き換えた（{@link ShrinkOptions#replaceMs932Symbols()}）。
+     * 元の字は MJ文字ではないため、{@link Replacement#mjName()} は空になる。
+     */
+    MS932_SYMBOL("（オプション）MS932 系の記号");
 
     private final String label;
 
@@ -54,6 +71,15 @@ public enum Basis {
      */
     public String label() {
         return label;
+    }
+
+    /**
+     * オプションによる根拠なら {@code true}、既定ポリシーの根拠なら {@code false} を返す。
+     *
+     * @return オプションによる根拠なら {@code true}
+     */
+    public boolean isOption() {
+        return label.startsWith("（オプション）");
     }
 
     static Basis ofKosekiKind(String kind) {

@@ -6,7 +6,7 @@
 
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink-parent</artifactId>
-  <version>0.1.1</version>
+  <version>0.3.0</version>
   <packaging>pom</packaging>
 
   <name>mjshrink-parent</name>
@@ -21,14 +21,30 @@
     </license>
   </licenses>
 
+  <developers>
+    <developer>
+      <id>automanager-site</id>
+      <name>automanager-site</name>
+      <url>https://github.com/automanager-site</url>
+    </developer>
+  </developers>
+
   <scm>
     <url>https://github.com/automanager-site/mjshrink</url>
     <connection>scm:git:https://github.com/automanager-site/mjshrink.git</connection>
+    <developerConnection>scm:git:https://github.com/automanager-site/mjshrink.git</developerConnection>
+    <tag>HEAD</tag>
   </scm>
+
+  <issueManagement>
+    <system>GitHub</system>
+    <url>https://github.com/automanager-site/mjshrink/issues</url>
+  </issueManagement>
 
   <modules>
     <module>mjshrink-data</module>
     <module>mjshrink-core</module>
+    <module>mjshrink</module>
     <module>mjshrink-tools</module>
   </modules>
 
@@ -43,6 +59,11 @@
     <mjshrink.rootDir>${maven.multiModuleProjectDirectory}</mjshrink.rootDir>
     <!-- 縮退マップJSONや一意な変換表を置く作業用フォルダ（コミットしない） -->
     <mjshrink.workDir>${mjshrink.rootDir}/work</mjshrink.workDir>
+
+    <!-- Maven Central への公開（release プロファイル）。mjshrink-tools は公開しないので true にする -->
+    <mjshrink.skipPublishing>false</mjshrink.skipPublishing>
+    <!-- true にすると、公開用の束（target/central-publishing/central-bundle.zip）を作るだけでアップロードしない -->
+    <mjshrink.central.skipUpload>false</mjshrink.central.skipUpload>
 
     <!-- 既定では「一意な変換表」との突き合わせ（タグ unique-map）を実行しない -->
     <mjshrink.test.groups></mjshrink.test.groups>
@@ -63,6 +84,9 @@
     <maven-enforcer-plugin.version>3.7.0</maven-enforcer-plugin.version>
     <exec-maven-plugin.version>3.8.0</exec-maven-plugin.version>
     <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+    <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+    <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+    <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
   </properties>
 
   <dependencyManagement>
@@ -75,6 +99,11 @@
       <dependency>
         <groupId>site.automanager</groupId>
         <artifactId>mjshrink-data</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>site.automanager</groupId>
+        <artifactId>mjshrink</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -165,7 +194,7 @@
           <artifactId>maven-deploy-plugin</artifactId>
           <version>${maven-deploy-plugin.version}</version>
           <configuration>
-            <!-- 0.1版では Maven Central などへ公開しない -->
+            <!-- 通常の deploy では公開しない。Maven Central への公開は release プロファイル（central-publishing-maven-plugin）で行う -->
             <skip>true</skip>
           </configuration>
         </plugin>
@@ -178,6 +207,21 @@
           <groupId>org.codehaus.mojo</groupId>
           <artifactId>exec-maven-plugin</artifactId>
           <version>${exec-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-source-plugin</artifactId>
+          <version>${maven-source-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-gpg-plugin</artifactId>
+          <version>${maven-gpg-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>org.sonatype.central</groupId>
+          <artifactId>central-publishing-maven-plugin</artifactId>
+          <version>${central-publishing-maven-plugin.version}</version>
         </plugin>
         <plugin>
           <!-- Javadoc の生成: .\mvnw.cmd -pl mjshrink-core javadoc:javadoc（出力先 mjshrink-core/target/reports/apidocs） -->
@@ -233,6 +277,79 @@
         <mjshrink.test.groups>unique-map</mjshrink.test.groups>
         <mjshrink.test.excludedGroups></mjshrink.test.excludedGroups>
       </properties>
+    </profile>
+
+    <!--
+      Maven Central への公開。通常は GitHub Actions（.github/workflows/release.yml）がタグのプッシュで実行する。
+        ./mvnw -P release deploy
+      ソースと Javadoc の jar を作り、GPG で署名し、Central Portal にアップロードする。
+      公開（Publish）は自動では行わない。Central Portal の画面で中身を確かめてから公開する。
+      手元で束の中身だけを確かめる場合（署名とアップロードをしない）:
+        ./mvnw -P release deploy -Dgpg.skip -Dmjshrink.central.skipUpload=true
+    -->
+    <profile>
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-source-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>attach-sources</id>
+                <goals>
+                  <goal>jar-no-fork</goal>
+                </goals>
+                <configuration>
+                  <!-- Java のソースがないモジュールでも作る（Maven Central の要件） -->
+                  <forceCreation>true</forceCreation>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-javadoc-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>attach-javadocs</id>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-gpg-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>sign-artifacts</id>
+                <phase>verify</phase>
+                <goals>
+                  <goal>sign</goal>
+                </goals>
+                <configuration>
+                  <!-- パスフレーズは環境変数 MAVEN_GPG_PASSPHRASE から読む -->
+                  <bestPractices>true</bestPractices>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+          <plugin>
+            <groupId>org.sonatype.central</groupId>
+            <artifactId>central-publishing-maven-plugin</artifactId>
+            <extensions>true</extensions>
+            <configuration>
+              <publishingServerId>central</publishingServerId>
+              <autoPublish>false</autoPublish>
+              <skipPublishing>${mjshrink.skipPublishing}</skipPublishing>
+              <skipUpload>${mjshrink.central.skipUpload}</skipUpload>
+              <deploymentName>mjshrink ${project.version}</deploymentName>
+            </configuration>
+          </plugin>
+        </plugins>
+      </build>
     </profile>
   </profiles>
 </project>

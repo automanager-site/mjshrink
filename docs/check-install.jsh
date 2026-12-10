@@ -8,6 +8,6 @@
 var shrinker = site.automanager.mjshrink.MjShrinker.getDefault();
 var r = shrinker.shrink("\u9AD9\u6A4B");
 System.out.println(r.text().equals("\u9AD8\u6A4B")
-        ? "OK mjshrink " + r.replacements().get(0).mjName() + " -> U+9AD8, shrinkMap " + shrinker.dataProperties().get("shrinkMap.version")
+        ? "OK mjshrink " + r.replacements().get(0).mjName().orElseThrow() + " -> U+9AD8, shrinkMap " + shrinker.dataProperties().get("shrinkMap.version")
         : "NG " + r);
 /exit

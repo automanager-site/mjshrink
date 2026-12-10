@@ -7,7 +7,7 @@
   <parent>
     <groupId>site.automanager</groupId>
     <artifactId>mjshrink-parent</artifactId>
-    <version>0.1.1</version>
+    <version>0.3.0</version>
   </parent>
 
   <artifactId>mjshrink-data</artifactId>
@@ -67,4 +67,32 @@
       </plugin>
     </plugins>
   </build>
+
+  <profiles>
+    <profile>
+      <!-- Java のソースがないため、Javadoc の jar は説明だけを入れたものにする（Maven Central の要件） -->
+      <id>release</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.apache.maven.plugins</groupId>
+            <artifactId>maven-jar-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>javadoc-placeholder</id>
+                <phase>package</phase>
+                <goals>
+                  <goal>jar</goal>
+                </goals>
+                <configuration>
+                  <classifier>javadoc</classifier>
+                  <classesDirectory>${mjshrink.rootDir}/release/javadoc-placeholder</classesDirectory>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>

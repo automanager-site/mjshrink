@@ -7,8 +7,9 @@ package site.automanager.mjshrink;
 /**
  * 置き換えなかった理由。置き換えなかった文字は入力のまま残る。
  *
- * <p>前の3つ（{@link #NO_CANDIDATE}、{@link #EXCLUDED_BY_EXCEPTION_LIST}、{@link #UNDETERMINED}）は MJ文字で、
- * {@link Unconvertible#mjName()} にMJ文字図形名が入る。後の2つは MJ文字ではなく、MJ文字図形名は空になる。
+ * <p>{@link #NO_CANDIDATE}、{@link #EXCLUDED_BY_EXCEPTION_LIST}、{@link #UNDETERMINED}、{@link #AMBIGUOUS_FALLBACK} は MJ文字で、
+ * {@link Unconvertible#mjName()} にMJ文字図形名が入る。{@link #UNKNOWN_VARIATION_SEQUENCE} と {@link #NOT_MJ_CHARACTER} は
+ * MJ文字ではなく、MJ文字図形名は空になる。
  *
  * <p>本ライブラリは、置き換え先を推測で補わない。変換不可の文字をどう扱うか（人が確認する、別の字に置き換える、
  * 「〓」などの代替文字にする、そのまま通すなど）は、利用する側で決める。
@@ -37,6 +38,16 @@ public enum UnconvertibleReason {
     UNDETERMINED("変換先が一意に定まらない"),
 
     /**
+     * MJ文字で、{@link ShrinkOptions} で有効にしたオプションの情報源に候補があるが、{@link CandidateChooser} が選ばなかった
+     * （既定の {@link CandidateChooser#SINGLE_ONLY} では置き換え先が2種類以上ある場合、{@link CandidateChooser#FIRST_RANK} では
+     * 第1順位の置き換え先が1種類でない場合）。
+     *
+     * <p>候補の一覧は {@link Unconvertible#candidates()}・{@link Decision.NoConversion#candidates()} で得られる。
+     * 例: 辞書類等による関連字を有効にしたときの MJ059589（候補 衛・衞）。既定ポリシー（オプションなし）では出ない。
+     */
+    AMBIGUOUS_FALLBACK("オプションの情報源に候補があるが選べない"),
+
+    /**
      * 異体字セレクタ付きの文字だが、その組み合わせがMJ文字情報一覧表に登録されていない。
      *
      * <p>一覧表にない IVS・SVS や、文字列の先頭にセレクタだけがある場合などに当たる。
@@ -45,10 +56,14 @@ public enum UnconvertibleReason {
     UNKNOWN_VARIATION_SEQUENCE("MJ文字情報一覧表にない異体字シーケンス"),
 
     /**
-     * MJ文字でもJIS X 0213の文字でもない。絵文字、ハングル、Windows（MS932）系の記号
-     * （全角チルダ「～」U+FF5E、全角ハイフンマイナス「－」U+FF0D、水平線「―」U+2015 など）が当たる。
+     * MJ文字でも、JIS X 0213 の範囲（{@link ShrinkOptions#jisRange()}）の文字でもない。
+     * 絵文字、ハングル、Windows（MS932）系の記号（全角チルダ「～」U+FF5E、全角ハイフンマイナス「－」U+FF0D、水平線「―」U+2015 など）が当たる。
      *
-     * <p>ASCII（U+0000〜U+007F）と JIS X 0201 の半角カタカナ（U+FF61〜U+FF9F）は、対象外としてそのまま残し、報告しない。
+     * <p>既定の範囲（{@link JisRange#IPA_JISX0213_UCS}）では、全角の英数字・記号（Ａ １ （ など）もこれに当たる。
+     * IPA の表では JIS の全角英数字・記号が半角の ASCII に対応づけられているため。
+     * 全角の英数字・記号をそのまま残したい場合は {@link JisRange#JDK_SJIS_0213} を選ぶ。
+     *
+     * <p>既定の範囲では、ASCII（U+0000〜U+007F）と JIS X 0201 の半角カタカナ（U+FF61〜U+FF9F）は、範囲内としてそのまま残し、報告しない。
      */
     NOT_MJ_CHARACTER("MJ文字でもJIS X 0213の文字でもない");
 

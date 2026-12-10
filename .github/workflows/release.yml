@@ -1,0 +1,72 @@
+# Maven Central への公開（README の「公開」を参照）
+#
+# - v で始まるタグ（例: v0.3.0）をプッシュすると動く。タグとプロジェクトのバージョンが違えば止まる。
+# - テストを実行し、ソースと Javadoc の jar を作り、GPG で署名して Central Portal にアップロードする。
+# - 公開（Publish）は自動では行わない。Central Portal の Deployments で中身を確かめてから公開する。
+# - 次の Secrets を、リポジトリの Settings → Environments → maven-central に登録しておく。
+#     MAVEN_CENTRAL_USERNAME  Central Portal のトークンのユーザー名
+#     MAVEN_CENTRAL_PASSWORD  Central Portal のトークンのパスワード
+#     MAVEN_GPG_PRIVATE_KEY   署名用の GPG 秘密鍵（gpg --armor --export-secret-keys の出力）
+#     MAVEN_GPG_PASSPHRASE    その秘密鍵のパスフレーズ
+
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: maven-central
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          # ~/.m2/settings.xml に server id "central" を書き、認証情報は環境変数から読ませる
+          server-id: central
+          server-username: MAVEN_CENTRAL_USERNAME
+          server-password: MAVEN_CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.MAVEN_GPG_PRIVATE_KEY }}
+          gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+      - name: Check that the tag matches the project version
+        run: |
+          version=$(./mvnw -B -ntp -q help:evaluate -Dexpression=project.version -DforceStdout)
+          echo "tag: ${GITHUB_REF_NAME}, project version: ${version}"
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::タグ ${GITHUB_REF_NAME} がプロジェクトのバージョン ${version} と一致しません"
+            exit 1
+          fi
+          case "${version}" in
+            *-SNAPSHOT) echo "::error::SNAPSHOT 版は公開しません"; exit 1 ;;
+          esac
+
+      - name: Test, sign and upload to Central Portal
+        run: ./mvnw -B -ntp -P release deploy
+        env:
+          MAVEN_CENTRAL_USERNAME: ${{ secrets.MAVEN_CENTRAL_USERNAME }}
+          MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
+          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+
+      - name: Upload the bundle
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: central-bundle
+          path: target/central-publishing/central-bundle.zip
+          if-no-files-found: ignore
+          retention-days: 30

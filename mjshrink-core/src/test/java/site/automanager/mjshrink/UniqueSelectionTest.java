@@ -5,7 +5,7 @@
 package site.automanager.mjshrink;
 
 import org.junit.jupiter.api.Test;
-import site.automanager.mjshrink.Candidate.Source;
+import site.automanager.mjshrink.MapCandidate.Source;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -27,11 +27,11 @@ class UniqueSelectionTest {
 
     /** 候補を組み立てる小さなビルダー。 */
     private static final class Entry {
-        final Map<Source, List<Candidate>> map = new EnumMap<>(Source.class);
+        final Map<Source, List<MapCandidate>> map = new EnumMap<>(Source.class);
 
         Entry add(Source s, String ucs, String kind, String note, Integer hops, String table, String level, String policy) {
             map.computeIfAbsent(s, k -> new ArrayList<>())
-                    .add(new Candidate(s, "1-01-01", ucs, kind, note, hops, table, "", level, policy));
+                    .add(new MapCandidate(s, "1-01-01", ucs, kind, note, hops, table, "", level, policy));
             return this;
         }
 

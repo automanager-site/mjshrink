@@ -10,7 +10,7 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 - 候補の選び方（既定ポリシー）は、IPAの参照プログラム MJ2JISX0213 の「一意な変換」を忠実に再現しています。
   IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と全58,862字で一致することを確認しています（[突き合わせ](#一意な変換表との突き合わせ)）。
 
-バージョン 0.1.1。Java 17 以降。Maven Central には公開していません。今後の予定は [docs/roadmap.md](docs/roadmap.md) にあります。
+バージョン 0.3.0。Java 17 以降。Maven Central への公開の準備（署名・公開用のワークフロー）は済んでいますが、まだ公開していません（[公開](#maven-central-への公開)）。今後の予定は [docs/roadmap.md](docs/roadmap.md) にあります。
 
 ## モジュール
 
@@ -18,10 +18,11 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 |---|---|---|
 | `mjshrink-core` | 変換エンジンと、JIS X 0213 の表（IPAの参照プログラム由来）。外部ライブラリへの依存なし | MIT |
 | `mjshrink-data` | MJ縮退マップ・MJ文字情報一覧表を加工したデータ | CC BY-SA 2.1 JP（[LICENSE-DATA](LICENSE-DATA)） |
-| `mjshrink-tools` | データの生成ツールと、一意な変換表との突き合わせツール | MIT |
+| `mjshrink` | `mjshrink-core` と `mjshrink-data` をまとめて取り込むための artifact（自身のコードは持たない） | MIT と CC BY-SA 2.1 JP |
+| `mjshrink-tools` | データの生成ツールと、一意な変換表との突き合わせツール（公開しない） | MIT |
 
 `mjshrink-core` は実行時に `mjshrink-data` を必要としますが、ライセンスが異なるため依存関係には含めていません。
-利用する側で両方を追加してください。
+`mjshrink` を1つ追加すれば両方が入ります。ライセンスを分けて管理したい場合は、`mjshrink-core` と `mjshrink-data` を個別に追加してください。
 
 ## 使い始める
 
@@ -82,7 +83,7 @@ jshell で、インストールした2つの jar を読み込み、「髙橋」�
 
 ```powershell
 $M = "$env:USERPROFILE\.m2\repository\site\automanager"
-jshell --class-path "$M\mjshrink-core\0.1.1\mjshrink-core-0.1.1.jar;$M\mjshrink-data\0.1.1\mjshrink-data-0.1.1.jar" docs\check-install.jsh
+jshell --class-path "$M\mjshrink-core\0.3.0\mjshrink-core-0.3.0.jar;$M\mjshrink-data\0.3.0\mjshrink-data-0.3.0.jar" docs\check-install.jsh
 ```
 
 `OK mjshrink MJ028902 -> U+9AD8, shrinkMap 1.2.0` と表示されれば成功です。
@@ -91,19 +92,30 @@ jshell --class-path "$M\mjshrink-core\0.1.1\mjshrink-core-0.1.1.jar;$M\mjshrink-
 ### 4. 自分のプロジェクトに追加する
 
 `mjshrink-core` と `mjshrink-data` の**両方**が必要です（ライセンスが異なるため、core は data に依存していません）。
+まとめて取り込む `mjshrink` を使うのが簡単です。
 
 **Maven**
 
 ```xml
 <dependency>
   <groupId>site.automanager</groupId>
+  <artifactId>mjshrink</artifactId>
+  <version>0.3.0</version>
+</dependency>
+```
+
+個別に追加する場合:
+
+```xml
+<dependency>
+  <groupId>site.automanager</groupId>
   <artifactId>mjshrink-core</artifactId>
-  <version>0.1.1</version>
+  <version>0.3.0</version>
 </dependency>
 <dependency>
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink-data</artifactId>
-  <version>0.1.1</version>
+  <version>0.3.0</version>
 </dependency>
 ```
 
@@ -119,8 +131,8 @@ repositories {
 }
 
 dependencies {
-    implementation 'site.automanager:mjshrink-core:0.1.1'
-    runtimeOnly 'site.automanager:mjshrink-data:0.1.1'
+    implementation 'site.automanager:mjshrink-core:0.3.0'
+    runtimeOnly 'site.automanager:mjshrink-data:0.3.0'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -130,15 +142,15 @@ tasks.withType(JavaCompile).configureEach {
 
 **jar を直接使う**（ビルドツールを使わない場合）
 
-2つの jar（`mjshrink-core-0.1.1.jar`、`mjshrink-data-0.1.1.jar`）をクラスパスに置きます。
+2つの jar（`mjshrink-core-0.3.0.jar`、`mjshrink-data-0.3.0.jar`）をクラスパスに置きます。
 コンパイルには core だけ、実行には両方が必要です。
 
 ```powershell
-javac -encoding UTF-8 -cp mjshrink-core-0.1.1.jar -d classes src\example\Hello.java
+javac -encoding UTF-8 -cp mjshrink-core-0.3.0.jar -d classes src\example\Hello.java
 ```
 
 ```powershell
-java -cp "classes;mjshrink-core-0.1.1.jar;mjshrink-data-0.1.1.jar" example.Hello
+java -cp "classes;mjshrink-core-0.3.0.jar;mjshrink-data-0.3.0.jar" example.Hello
 ```
 
 **モジュールシステム（JPMS）**
@@ -149,6 +161,7 @@ jar に `module-info` はなく、自動モジュールとして次の名前を�
 |---|---|
 | `mjshrink-core` | `site.automanager.mjshrink` |
 | `mjshrink-data` | `site.automanager.mjshrink.data` |
+| `mjshrink` | `site.automanager.mjshrink.bundle`（中身はライセンス表示だけ） |
 
 `module-info.java` には core だけを書き、2つの jar をモジュールパスに置きます。
 data を `requires` に書かなくても、モジュールパスにあれば読み込まれます（自動モジュールは、1つが使われると、モジュールパス上のほかの自動モジュールも一緒に読み込まれるため）。
@@ -160,11 +173,11 @@ module example {
 ```
 
 ```powershell
-javac -encoding UTF-8 --module-path mjshrink-core-0.1.1.jar -d classes src\module-info.java src\example\Hello.java
+javac -encoding UTF-8 --module-path mjshrink-core-0.3.0.jar -d classes src\module-info.java src\example\Hello.java
 ```
 
 ```powershell
-java --module-path "classes;mjshrink-core-0.1.1.jar;mjshrink-data-0.1.1.jar" -m example/example.Hello
+java --module-path "classes;mjshrink-core-0.3.0.jar;mjshrink-data-0.3.0.jar" -m example/example.Hello
 ```
 
 ### つまずきやすい点
@@ -270,7 +283,10 @@ if (r.isFullyConverted()) {
 
 - ASCII と JIS X 0201 の半角カタカナは JIS X 0213 に含まれませんが、JIS X 0213 を扱うシステムの多くは JIS X 0201 も一緒に扱えるため、
   対象外としてそのまま残し、報告しません。
-- JIS X 0213 の範囲は、参照プログラム同梱の `JISX0213_UCS.json`（11,233字）で判定します。
+- JIS X 0213 の範囲は、既定では参照プログラム同梱の `JISX0213_UCS.json`（11,233字）で判定します（[オプション](#オプション)で変えられます）。
+- **全角の英数字・記号（Ａ、１、（、！ など）は、既定では `NOT_MJ_CHARACTER` として報告します。**
+  `JISX0213_UCS.json` は、JIS X 0213 の1面1区・3区の全角の英数字・記号94字を ASCII（U+0021〜U+007E）に対応づけているため、
+  全角の U+FF01〜U+FF5E は範囲外になります。Shift_JIS 系のシステムに渡すなら、`JisRange.JDK_SJIS_0213` を指定すると範囲内として残せます。
   結合文字列（例: か゚ = U+304B U+309A）は、構成する符号位置をそれぞれ範囲内として扱います。
 - セレクタ付きの字が一覧表に登録されていれば、基底の文字が JIS X 0213 の範囲内でも縮退マップに従います。
   たとえば MJ006457（U+4E9F U+E0102）は、例外リストにより「丞」に置き換わります（セレクタは外れます）。
@@ -285,7 +301,8 @@ if (r.isFullyConverted()) {
 
 | 値 | 意味 | MJ文字図形名 | 対処の目安 |
 |---|---|---|---|
-| `NO_CANDIDATE` | MJ文字だが、既定ポリシーで使う情報源に候補がない（参照プログラムの「候補なし」）。全58,862字のうち31,265字 | あり | 人が字形を確かめて決める |
+| `NO_CANDIDATE` | MJ文字だが、既定ポリシーで使う情報源に候補がない（参照プログラムの「候補なし」）。全58,862字のうち31,265字 | あり | 人が字形を確かめて決める。[オプション](#オプション)の情報源を有効にする |
+| `AMBIGUOUS_FALLBACK` | オプションの情報源に候補があるが、選び方（`CandidateChooser`）が選ばなかった。`candidates()` に候補の一覧が入る | あり | 候補から人が選ぶ |
 | `EXCLUDED_BY_EXCEPTION_LIST` | 参照プログラムの例外リストで、変換先「＿」（U+FF3F）とされている（13字）。「＿」には置き換えない | あり | 人が確かめて決める |
 | `UNDETERMINED` | 参照プログラムの手順では変換先が定まらない（Ver.1.2.0 のデータでは該当なし） | あり | 人が確かめて決める |
 | `UNKNOWN_VARIATION_SEQUENCE` | セレクタ付きの組み合わせが、MJ文字情報一覧表にない | なし | セレクタを外して扱ってよいかを判断する |
@@ -308,12 +325,12 @@ JIS系の「〜」（U+301C）、「−」（U+2212）、「—」（U+2014）�
 
 - 受け取る側のシステムが MS932 で扱う場合は、むしろ JIS系の「〜」「−」「—」のほうが扱えません（Java の `windows-31j` では「?」になります）。
   どちらに寄せるべきかは、受け取る側のシステムで決まります。
-- 置き換えるオプションは、0.3版で検討します（[docs/options-design.md](docs/options-design.md)）。
+- `ShrinkOptions.builder().replaceMs932Symbols(true)` で、10字を JIS系の字に置き換えられます（[オプション](#オプション)）。
 
 **`NO_CANDIDATE` の字を何とか置き換えたいです。**
 既定ポリシーは、IPAの参照プログラムと同じ情報源だけを使います。縮退マップには「辞書類等による関連字」などの候補がある字もありますが、
 別の字を含むことがあるため、既定では使いません（例: MJ059589 の候補は 衛・衞 の2つで、どちらかに決められません）。
-これらを明示的に有効にするオプションの設計案は [docs/options-design.md](docs/options-design.md) にあります（0.1版では未実装）。
+0.3 から、これらを明示的に有効にできます（[オプション](#オプション)）。
 
 **異体字セレクタ付きの字は、どう扱われますか。**
 セレクタまで含めて1文字として扱い、セレクタだけがちぎれることはありません。置き換えた場合はセレクタが外れ、
@@ -346,6 +363,82 @@ JIS系の「〜」（U+301C）、「−」（U+2212）、「—」（U+2014）�
 **Unicode の正規化（NFC）をしてから渡すべきですか。**
 本ライブラリは正規化を行いません。NFC は CJK互換漢字を統合漢字に変える（例: U+FA12 晴 → U+6674 晴）ため、
 正規化すると、MJ文字図形名の判定や報告の位置が変わります。正規化が必要な場合は、その影響を確かめたうえで呼び出す側で行ってください。
+
+## オプション
+
+既定（`MjShrinker.getDefault()`）は、IPAの参照プログラムと同じ結果です。次のオプションは、`withOptions` で明示的に指定したときだけ働きます。
+設計と決定事項は [docs/options-design.md](docs/options-design.md) にあります。
+
+```java
+MjShrinker s = MjShrinker.getDefault().withOptions(ShrinkOptions.builder()
+        .enable(FallbackSource.KOKUJI_582_APPENDIX4_PART2, FallbackSource.DICTIONARY_RELATED)
+        .chooser(CandidateChooser.SINGLE_ONLY)     // 既定。置き換え先が1種類のときだけ選ぶ
+        .replaceMs932Symbols(true)                 // ～ → 〜 など10字
+        .jisRange(JisRange.IPA_JISX0213_UCS)       // 既定
+        .build());
+s.shrink(Character.toString(0x3B0C)).text();       // "景"（辞書類等による関連字）
+```
+
+- `withOptions` は新しいインスタンスを返します。元のインスタンスは変わりません。データは共有するので、作るのは速い（全部有効で約0.1秒）です。
+  オプションは引き継がず、指定したものに置き換わります。
+- `decide`・`decisions` も、オプションを含めた判定を返します。
+
+### 既定で使わない情報源（`FallbackSource`）
+
+既定ポリシーで `NO_CANDIDATE` になる字（31,265字）にだけ使います。ほかの字の結果は変わりません。指定した順に試します（`order` で変更）。
+
+| 値 | 情報源 | 候補がある字 | 置き換える字（`SINGLE_ONLY`） |
+|---|---|---|---|
+| `KOKUJI_582_APPENDIX4_PART2` | 法務省告示582号別表第四 その二 | 6,173 | 4,828 |
+| `DICTIONARY_RELATED` | 辞書類等による関連字 | 1,709 | 1,299 |
+| `READING_SHAPE_ANALOGY` | 読み・字形による類推 | 406 | 406 |
+
+- 全部を有効にすると、`NO_CANDIDATE` は 31,265字から 23,066字に減り、`AMBIGUOUS_FALLBACK` が 1,743字になります。
+- 置き換えの根拠（`Basis`）は `FALLBACK_…` で、ラベルは「（オプション）…」で始まります（`Basis.isOption()`）。
+- **戸籍の通達で「別字」とされた候補も除きません**（例: 㬌 → 景、褔 → 福）。システムで扱いやすい字に寄せることを優先した決定です。
+  人名などで字の同一性が問題になる場合は、置き換えの記録（`Replacement`）を残し、人が確かめてください。
+- 1つの情報源で選べなかった（`AMBIGUOUS_FALLBACK`）場合は、あとの情報源を試さず止めます。
+
+**候補の選び方（`CandidateChooser`）**
+
+| 値 | 選び方 |
+|---|---|
+| `SINGLE_ONLY`（既定） | 置き換え先が1種類のときだけ選ぶ |
+| `FIRST_RANK` | その二では、第1順位の置き換え先が1種類のときだけ選ぶ（全部有効で 5,715字）。ほかの情報源では `SINGLE_ONLY` と同じ |
+
+独自の選び方も渡せます。候補（`Candidate`）には、置き換え先・面区点番号・情報源・順位・漢字施策・JIS水準が入っています。
+
+```java
+CandidateChooser joyoFirst = (mjName, source, candidates) -> {
+    List<Candidate> joyo = candidates.stream().filter(c -> c.kanjiPolicy().equals("常用漢字")).toList();
+    return joyo.size() == 1 ? Optional.of(joyo.get(0)) : CandidateChooser.SINGLE_ONLY.choose(mjName, source, candidates);
+};
+```
+
+### MS932 系の記号（`replaceMs932Symbols`）
+
+Windows（MS932）で入力される次の10字を、JIS系の字に置き換えます。根拠は `Basis.MS932_SYMBOL`、`mjName()` は空です。
+
+| 元の字 | 置き換え先 | 元の字 | 置き換え先 |
+|---|---|---|---|
+| ～ U+FF5E | 〜 U+301C | ￢ U+FFE2 | ¬ U+00AC |
+| － U+FF0D | − U+2212 | ￤ U+FFE4 | ¦ U+00A6 |
+| ― U+2015 | — U+2014 | ＼ U+FF3C | \ U+005C |
+| ￠ U+FFE0 | ¢ U+00A2 | ＇ U+FF07 | ' U+0027 |
+| ￡ U+FFE1 | £ U+00A3 | ＂ U+FF02 | " U+0022 |
+
+置き換え先には MS932 で書き出せない字があります（〜 − など）。受け取る側が MS932 なら、有効にしないでください。
+
+### JIS X 0213 の範囲（`JisRange`）
+
+| 値 | 範囲 |
+|---|---|
+| `IPA_JISX0213_UCS`（既定） | 参照プログラム同梱の `JISX0213_UCS.json` と ASCII・半角カタカナ。全角英数字は範囲外 |
+| `JDK_SJIS_0213` | JDK の `x-SJIS_0213` で往復できる字。全角英数字・～ などを範囲内として残す。‾ U+203E と ¥ U+00A5 は範囲外 |
+| `JisRange.custom(名前, 判定)` | 利用者が与える |
+
+- 範囲内の字は、記号の置き換えより優先してそのまま残します（`JDK_SJIS_0213` では ～ は置き換えず、― は置き換えます）。
+- 異体字セレクタ付きの字は、範囲に関係なく縮退マップで判定します。
 
 ## 既定ポリシー
 
@@ -475,7 +568,7 @@ Invoke-WebRequest https://moji.or.jp/wp-content/mojikiban/lab/xb657/MJSU.1.2.0.j
 ```
 
 一致しない字は、テストの失敗メッセージと `mjshrink-tools/target/unique-map-mismatches.tsv` に一覧で出力されます。
-0.1.1 時点の結果は **58,862字中 58,862字一致（不一致 0件）** です。
+0.3.0 時点の結果は **58,862字中 58,862字一致（不一致 0件）** です（既定ポリシー。オプションは突き合わせの対象外）。
 mjshrink で変換不可の字は、参照プログラムの表記（変換先「＿」U+FF3F・1-01-18、備考「候補なし」または「別紙参照」）に読み替えて比べます。
 
 ## ビルド
@@ -549,12 +642,55 @@ GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）で、ma
 
 一意な変換表との突き合わせは、変換表をリポジトリに置かないため CI では実行しません。データを生成し直したときは、手元で実行してください。
 
+## Maven Central への公開
+
+`mjshrink-parent`・`mjshrink-core`・`mjshrink-data`・`mjshrink` を公開します（`mjshrink-tools` は公開しません）。
+`v` で始まるタグをプッシュすると、GitHub Actions（[.github/workflows/release.yml](.github/workflows/release.yml)）が
+テスト・署名を行って Central Portal にアップロードします。**公開（Publish）は自動では行いません。** Central Portal の画面で確かめてから公開します。
+
+### 最初に1回だけ行う準備
+
+1. [Central Portal](https://central.sonatype.com/) にアカウントを作り、名前空間 `site.automanager` を登録する。
+   表示された確認用の文字列を、`automanager.site` の DNS に TXT レコードとして追加し、確認（Verify）する。
+2. Central Portal の「View Account」→「Generate User Token」で、トークン（ユーザー名とパスワード）を作る。
+3. 署名用の GPG 鍵を作り、公開鍵を鍵サーバーに送る。
+
+   ```powershell
+   gpg --full-generate-key
+   gpg --keyserver keyserver.ubuntu.com --send-keys <鍵ID>
+   gpg --armor --export-secret-keys <鍵ID>    # Secrets に登録する秘密鍵
+   ```
+
+4. GitHub のリポジトリの Settings → Environments で `maven-central` を作り、次の Secrets を登録する。
+
+   | 名前 | 値 |
+   |---|---|
+   | `MAVEN_CENTRAL_USERNAME` | トークンのユーザー名 |
+   | `MAVEN_CENTRAL_PASSWORD` | トークンのパスワード |
+   | `MAVEN_GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys` の出力（全体） |
+   | `MAVEN_GPG_PASSPHRASE` | 秘密鍵のパスフレーズ |
+
+### 公開のたびに行うこと
+
+1. すべての POM のバージョンを公開するバージョンにし（`-SNAPSHOT` なし）、コミットする。
+2. `v` + バージョンのタグ（例: `v0.3.0`）を付けてプッシュする。タグとバージョンが違えばワークフローは止まります。
+3. Central Portal の Deployments で、検証（Validated）が通ったことと中身を確かめ、「Publish」を押す。公開したバージョンは取り消せません。
+
+手元で公開用の束の中身だけを確かめる（署名・アップロードしない）場合:
+
+```powershell
+.\mvnw.cmd -P release deploy -Dgpg.skip "-Dmjshrink.central.skipUpload=true"
+```
+
+`target/central-publishing/central-bundle.zip` に出力されます。
+
 ## ライセンス
 
 - `mjshrink-core`、`mjshrink-tools`、およびデータ以外の部分: MIT License（[LICENSE](LICENSE)、Copyright (c) 2026 automanager-site）
 - `mjshrink-data`: CC BY-SA 2.1 JP（[LICENSE-DATA](LICENSE-DATA)）
+- `mjshrink`: 自身は MIT License。依存する `mjshrink-data` は CC BY-SA 2.1 JP のため、jar の `META-INF` に両方のライセンス表示を入れています
 - 次の部分は IPA の参照プログラム MJ2JISX0213（MIT License、Copyright (c) 2015 Information-technology Promotion Agency, Japan）に由来します。
-  ライセンス全文は [third_party/mj2jisx0213/LICENSE](third_party/mj2jisx0213/LICENSE) にあり、`mjshrink-core`・`mjshrink-tools` の jar の `META-INF/third_party/mj2jisx0213/LICENSE` にも同梱しています。
+  ライセンス全文は [third_party/mj2jisx0213/LICENSE](third_party/mj2jisx0213/LICENSE) にあり、`mjshrink-core`・`mjshrink`・`mjshrink-tools` の jar の `META-INF/third_party/mj2jisx0213/LICENSE` にも同梱しています。
   いずれも `mjshrink-core` に含まれます。
   - `UniqueSelection`（選択アルゴリズムの移植）
   - `exceptions.tsv`（例外リスト）

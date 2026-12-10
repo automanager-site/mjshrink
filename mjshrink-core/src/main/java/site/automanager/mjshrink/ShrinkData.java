@@ -103,12 +103,12 @@ final class ShrinkData {
         JisTable jis = loadJisTable();
         Map<String, JisInfo> jisByUcs = jis.byUcs();
         try {
-            Map<String, Map<Candidate.Source, List<Candidate>>> candidates = new LinkedHashMap<>();
+            Map<String, Map<MapCandidate.Source, List<MapCandidate>>> candidates = new LinkedHashMap<>();
             Map<String, String> notes = new HashMap<>();
             for (String[] r : readTsv(openData(loader, SHRINK_MAP), SHRINK_MAP, 10)) {
                 String mj = r[0];
-                Map<Candidate.Source, List<Candidate>> bySource =
-                        candidates.computeIfAbsent(mj, k -> new EnumMap<>(Candidate.Source.class));
+                Map<MapCandidate.Source, List<MapCandidate>> bySource =
+                        candidates.computeIfAbsent(mj, k -> new EnumMap<>(MapCandidate.Source.class));
                 if (r[1].isEmpty()) {
                     continue;
                 }
@@ -116,13 +116,13 @@ final class ShrinkData {
                     notes.put(mj, r[9]);
                     continue;
                 }
-                Candidate.Source source = Candidate.Source.of(r[1]);
+                MapCandidate.Source source = MapCandidate.Source.of(r[1]);
                 JisInfo info = jisByUcs.get(r[3]);
                 if (info == null) {
                     // 参照プログラムはここで異常終了する。データの組み合わせが想定と違うため読み込みを止める
                     throw new IllegalStateException(mj + " の候補 " + r[3] + " が jisx0213.tsv にありません");
                 }
-                Candidate c = new Candidate(source, r[2], r[3], r[4], r[5],
+                MapCandidate c = new MapCandidate(source, r[2], r[3], r[4], r[5],
                         r[6].isEmpty() ? null : Integer.valueOf(r[6]), r[7], r[8], info.level(), info.policy());
                 bySource.computeIfAbsent(source, k -> new ArrayList<>()).add(c);
             }

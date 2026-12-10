@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.IntPredicate;
 
 /**
  * MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤（MJ）の文字を JIS X 0213 の範囲の文字に置き換える。
@@ -51,9 +52,15 @@ import java.util.Optional;
  * IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と全字で一致する。
  * 「辞書類等による関連字」「読み・字形による類推」「法務省告示582号別表第四 その二」は使わない。
  *
+ * <h2>オプション</h2>
+ * <p>{@link #withOptions(ShrinkOptions)} で、オプション付きのインスタンスを作れる。既定で使わない情報源を使う、
+ * MS932 系の記号を置き換える、JIS X 0213 の範囲の判定に使う表を変える、といったことができる（{@link ShrinkOptions}）。
+ * 元のインスタンスは変わらない。
+ *
  * <h2>スレッドと性能</h2>
  * <p>このクラスは不変で、複数のスレッドから同時に使える。データの読み込みには時間とメモリがかかる
  * （目安: 約1秒、ヒープ約40MB）ため、インスタンスは使い回すこと。{@link #getDefault()} は1度だけ読み込む。
+ * {@link #withOptions(ShrinkOptions)} はデータを読み込み直さず、元のインスタンスと共有する。
  *
  * @see ShrinkResult
  * @see UnconvertibleReason
@@ -62,7 +69,11 @@ import java.util.Optional;
 public final class MjShrinker {
 
     private final ShrinkData data;
+    /** 既定ポリシーでの判定（オプション付きのインスタンスでも共有する）。 */
+    private final Map<String, Decision> defaultDecisions;
     private final Map<String, Decision> decisions;
+    private final ShrinkOptions options;
+    private final IntPredicate inRange;
 
     private MjShrinker(ShrinkData data) {
         this.data = data;
@@ -71,7 +82,34 @@ public final class MjShrinker {
         for (ShrinkMapEntry e : data.entries.values()) {
             map.put(e.mjName(), policy.decide(e));
         }
-        this.decisions = Collections.unmodifiableMap(map);
+        this.defaultDecisions = Collections.unmodifiableMap(map);
+        this.decisions = defaultDecisions;
+        this.options = ShrinkOptions.DEFAULT;
+        this.inRange = ipaRange(data);
+    }
+
+    private MjShrinker(MjShrinker base, ShrinkOptions options) {
+        this.data = base.data;
+        this.defaultDecisions = base.defaultDecisions;
+        this.options = options;
+        this.inRange = options.jisRange().resolve(ipaRange(data));
+        if (options.sources().isEmpty()) {
+            this.decisions = defaultDecisions;
+        } else {
+            FallbackSelection fallback = new FallbackSelection(options.sources(), options.chooser());
+            Map<String, Decision> map = new LinkedHashMap<>(defaultDecisions);
+            for (Map.Entry<String, Decision> e : map.entrySet()) {
+                if (e.getValue() instanceof Decision.NoConversion n && n.reason() == UnconvertibleReason.NO_CANDIDATE) {
+                    fallback.decide(data.entries.get(e.getKey())).ifPresent(e::setValue);
+                }
+            }
+            this.decisions = Collections.unmodifiableMap(map);
+        }
+    }
+
+    /** 既定の範囲: ASCII・JIS X 0201 の半角カタカナと、IPA の JIS X 0213 の表。 */
+    private static IntPredicate ipaRange(ShrinkData data) {
+        return cp -> isJisX0201(cp) || data.jisCodePoints.contains(cp);
     }
 
     private static volatile MjShrinker defaultInstance;
@@ -121,6 +159,39 @@ public final class MjShrinker {
     }
 
     /**
+     * このインスタンスとデータを共有し、オプションだけが違うインスタンスを返す。
+     *
+     * <p>データは読み込み直さない。オプションの情報源を有効にした場合は、全字の判定をこのときに済ませる
+     * （数十ミリ秒程度）ので、返ったインスタンスは使い回すこと。このインスタンスは変わらない。
+     * オプションは置き換わり、このインスタンスのオプションは引き継がない。
+     *
+     * <pre>{@code
+     * MjShrinker shrinker = MjShrinker.getDefault().withOptions(ShrinkOptions.builder()
+     *         .enable(FallbackSource.KOKUJI_582_APPENDIX4_PART2)
+     *         .build());
+     * shrinker.shrink(Character.toString(0x3416)).text();   // "乱"（MJ000013。既定ポリシーでは候補なし）
+     * }</pre>
+     *
+     * @param options オプション
+     * @return オプション付きのインスタンス
+     * @throws NullPointerException  {@code options} が {@code null} の場合
+     * @throws IllegalStateException {@link CandidateChooser} が不正な値を返した場合、
+     *                               または {@link JisRange#JDK_SJIS_0213} を選んだが JDK に x-SJIS_0213 がない場合
+     */
+    public MjShrinker withOptions(ShrinkOptions options) {
+        return new MjShrinker(this, Objects.requireNonNull(options, "options"));
+    }
+
+    /**
+     * このインスタンスのオプションを返す。
+     *
+     * @return オプション（{@link #getDefault()}・{@link #load(ClassLoader)} で作ったインスタンスでは {@link ShrinkOptions#DEFAULT}）
+     */
+    public ShrinkOptions options() {
+        return options;
+    }
+
+    /**
      * 文字列を変換する。
      *
      * <p>置き換えた文字は {@link ShrinkResult#replacements()}、置き換えなかった文字（変換不可）は
@@ -153,12 +224,19 @@ public final class MjShrinker {
             String element = s.substring(start, i);
             boolean hasSelector = i - start > Character.charCount(cp) || CodePoints.isVariationSelector(cp);
 
-            if (!hasSelector && (isJisX0201(cp) || data.jisCodePoints.contains(cp))) {
+            if (!hasSelector && inRange.test(cp)) {
                 out.append(element);
                 continue;
             }
             String mj = data.mjByText.get(element);
             if (mj == null) {
+                Ms932Symbols.Target symbol = !hasSelector && options.replaceMs932Symbols() ? Ms932Symbols.TABLE.get(cp) : null;
+                if (symbol != null) {
+                    replacements.add(new Replacement(start, i, element, Optional.empty(), symbol.replacement(),
+                            symbol.jisX0213(), Basis.MS932_SYMBOL));
+                    out.append(symbol.replacement());
+                    continue;
+                }
                 unconvertibles.add(new Unconvertible(start, i, element, Optional.empty(),
                         hasSelector ? UnconvertibleReason.UNKNOWN_VARIATION_SEQUENCE : UnconvertibleReason.NOT_MJ_CHARACTER));
                 out.append(element);
@@ -170,7 +248,7 @@ public final class MjShrinker {
                 out.append(c.replacement());
             } else {
                 Decision.NoConversion n = (Decision.NoConversion) d;
-                unconvertibles.add(new Unconvertible(start, i, element, Optional.of(mj), n.reason()));
+                unconvertibles.add(new Unconvertible(start, i, element, Optional.of(mj), n.reason(), n.candidates()));
                 out.append(element);
             }
         }
@@ -178,7 +256,7 @@ public final class MjShrinker {
     }
 
     /**
-     * MJ文字図形名に対する既定ポリシーでの判定を返す。
+     * MJ文字図形名に対する判定を返す。オプション付きのインスタンスでは、オプション込みの判定を返す。
      *
      * <p>文字列ではなくMJ文字図形名から判定を引く。{@link #shrink(CharSequence)} と違い、
      * JIS X 0213 に含まれる字（例: 「校」MJ013846）でも、縮退マップに従った判定を返す。
@@ -223,6 +301,8 @@ public final class MjShrinker {
      * MJ縮退マップに載っているすべてのMJ文字図形名の判定を返す。
      *
      * <p>順序は縮退マップの順（MJ文字図形名の昇順）。全字の一覧を作る場合や、集計に使う。
+     * オプション付きのインスタンスでは、オプション込みの判定を返す（{@link #shrink(CharSequence)} の結果と食い違わない）。
+     * 既定ポリシーの判定が必要なら {@link #getDefault()} のほうで呼ぶ。
      *
      * @return MJ文字図形名から判定への変更できないマップ（58,862字）
      */

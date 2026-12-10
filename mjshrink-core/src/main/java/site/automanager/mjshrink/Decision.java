@@ -4,10 +4,12 @@
  */
 package site.automanager.mjshrink;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
- * 1つのMJ文字図形名に対する、既定ポリシーでの判定。{@link MjShrinker#decide(String)} などで得る。
+ * 1つのMJ文字図形名に対する判定。{@link MjShrinker#decide(String)} などで得る。
+ * オプション付きのインスタンス（{@link MjShrinker#withOptions(ShrinkOptions)}）では、オプション込みの判定になる。
  *
  * <pre>{@code
  * Decision d = shrinker.decide("MJ041450").orElseThrow();
@@ -56,20 +58,34 @@ public sealed interface Decision permits Decision.Convert, Decision.NoConversion
     /**
      * 置き換えない。
      *
-     * @param mjName MJ文字図形名
-     * @param reason 理由
+     * @param mjName     MJ文字図形名
+     * @param reason     理由
+     * @param candidates 候補の一覧。{@link UnconvertibleReason#AMBIGUOUS_FALLBACK} のときだけ入り、それ以外は空（変更できない）
      */
-    record NoConversion(String mjName, UnconvertibleReason reason) implements Decision {
+    record NoConversion(String mjName, UnconvertibleReason reason, List<Candidate> candidates) implements Decision {
         /**
          * 判定を作る。
          *
-         * @param mjName MJ文字図形名
-         * @param reason 理由
+         * @param mjName     MJ文字図形名
+         * @param reason     理由
+         * @param candidates 候補の一覧（なければ空。変更できない一覧として複製する）
          * @throws NullPointerException いずれかの引数が {@code null} の場合
          */
         public NoConversion {
             Objects.requireNonNull(mjName);
             Objects.requireNonNull(reason);
+            candidates = List.copyOf(candidates);
+        }
+
+        /**
+         * 候補の一覧のない判定を作る。
+         *
+         * @param mjName MJ文字図形名
+         * @param reason 理由
+         * @throws NullPointerException いずれかの引数が {@code null} の場合
+         */
+        public NoConversion(String mjName, UnconvertibleReason reason) {
+            this(mjName, reason, List.of());
         }
     }
 }

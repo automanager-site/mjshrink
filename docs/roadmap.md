@@ -12,20 +12,37 @@ mjshrink の今後の予定と、それに関わる決定事項を記録しま�
   - これにより、`mjshrink-data` の jar には CC BY-SA 2.1 JP のデータだけが、`mjshrink-core` の jar には MIT のコードとデータだけが入る。
 - 変換結果は 0.1.0 と同じ（一意な変換表との突き合わせで 58,862字中 58,862字一致）。
 
-## 0.3 の予定
+## 0.3.0（済み）
 
 ### オプションの実装
 
-[options-design.md](options-design.md) の確認事項を検討したうえで実装する。
+[options-design.md](options-design.md) の確認事項を決定し、実装した（決定事項は同ファイルの各節）。
+`MjShrinker#withOptions(ShrinkOptions)` で、既定で使わない情報源（告示582号その二・辞書類等による関連字・読み・字形による類推）、
+MS932 系の記号の置き換え、JIS X 0213 の範囲の判定表を指定できる。既定（`getDefault()`）の結果は 0.1 系と同じ。
 
-### Maven Central への公開
+公開APIの変更（互換性がない点）:
 
-0.1 系では公開しない。0.3 で公開する。
+- `Replacement.mjName()` を `Optional<String>` にした（MS932 系の記号の置き換えには MJ文字図形名がないため）。
+- `Unconvertible`・`Decision.NoConversion` に候補の一覧（`candidates()`）を加えた。
+- `UnconvertibleReason.AMBIGUOUS_FALLBACK`、`Basis` の `FALLBACK_…`・`MS932_SYMBOL` を加えた。
 
-### 公開用のワークフローの検討
+### Maven Central への公開の準備
 
-今の CI（[.github/workflows/ci.yml](../.github/workflows/ci.yml)）は、テストと Javadoc の生成だけを行い、リリース用の成果物は作らない。
-Maven Central への公開に合わせて、タグを付けたときに成果物を作って公開するワークフローが必要かを検討する。
+- 名前空間は `site.automanager` のまま（`automanager.site` の DNS の TXT レコードで確認する）。
+- 親 POM に `developers`・`scm` などの情報と、`release` プロファイル（ソース・Javadoc の jar、GPG 署名、central-publishing-maven-plugin）を加えた。
+- `mjshrink-tools` は公開しない（`mjshrink.skipPublishing`）。
+- Java のソースがない `mjshrink-data`・`mjshrink` の Javadoc の jar は、説明だけを入れたもの（`release/javadoc-placeholder`）にする。
+- 公開（Publish）は自動にせず、Central Portal の画面で確かめてから行う。
+
+### 公開用のワークフロー
+
+`v` で始まるタグのプッシュで動く [.github/workflows/release.yml](../.github/workflows/release.yml) を加えた。
+タグとプロジェクトのバージョンの一致を確かめ、テスト・署名・アップロードを行う。
+Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録は、リポジトリの管理者が行う（README の「Maven Central への公開」）。
+
+### まとめ用の artifact
+
+下の決定事項（案C）に従い、jar 形式の `mjshrink` を加えた。
 
 ## 決定事項: 利用者が `mjshrink-core` と `mjshrink-data` の両方を追加する手間への対応
 
@@ -52,8 +69,9 @@ Maven Central への公開に合わせて、タグを付けたときに成果物
 - データだけを差し替えたい人は、まとめ用を使わず `mjshrink-core` に直接依存すればよく、今と同じように使える。
 - D でも目的は果たせるが、「データを追加するとエンジンが付いてくる」という依存の向きは名前から想像しにくい。
 
-### 公開時に決めること
+### 公開時に決めること（0.3.0 で決定）
 
+- **jar 形式にした**（Maven の利用者が `<type>pom</type>` を書かずに済むため）。
 - **まとめ用の artifact を jar 形式にするか pom 形式にするか。**
   - pom 形式（中身のない、依存関係だけの artifact）にすると、Maven の利用者は依存関係の指定に `<type>pom</type>` が必要になる。
   - jar 形式（中身のほとんどない jar）にすると、この手間はなくなる。ただし Maven Central への公開時に、ソースと Javadoc の jar も添付する必要がある（中身はほぼ空でよい、という理解。公開時に要件を確認する）。

@@ -56,7 +56,7 @@ class MjShrinkerTest {
         ShrinkResult r = SHRINKER.shrink(in);
         assertEquals("原", r.text());
         Replacement rep = onlyReplacement(r);
-        assertEquals("MJ031883", rep.mjName());
+        assertEquals(Optional.of("MJ031883"), rep.mjName());
         assertEquals("1-24-22", rep.jisX0213());
         assertEquals(Basis.MINJI_5202, rep.basis());
     }
@@ -69,7 +69,7 @@ class MjShrinkerTest {
         ShrinkResult r = SHRINKER.shrink(in);
         assertEquals("仙", r.text());
         Replacement rep = onlyReplacement(r);
-        assertEquals("MJ000131", rep.mjName());
+        assertEquals(Optional.of("MJ000131"), rep.mjName());
         assertEquals("1-32-71", rep.jisX0213());
         assertEquals(Basis.KOKUJI_582_APPENDIX4_PART1, rep.basis());
     }
@@ -212,7 +212,7 @@ class MjShrinkerTest {
         assertEquals(0, rep.start());
         assertEquals(1, rep.end());
         assertEquals("高", rep.replacement());
-        assertEquals(SHRINKER.mjNameOf("髙").orElseThrow(), rep.mjName());
+        assertEquals(SHRINKER.mjNameOf("髙"), rep.mjName());
     }
 
     @Test

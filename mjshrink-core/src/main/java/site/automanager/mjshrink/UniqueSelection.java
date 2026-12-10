@@ -10,7 +10,7 @@
  */
 package site.automanager.mjshrink;
 
-import site.automanager.mjshrink.Candidate.Source;
+import site.automanager.mjshrink.MapCandidate.Source;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -69,18 +69,18 @@ final class UniqueSelection {
         }
 
         // 1. JIS包摂規準・UCS統合規則
-        List<Candidate> jisRule = entry.get(Source.JIS_UNIFICATION_RULE);
+        List<MapCandidate> jisRule = entry.get(Source.JIS_UNIFICATION_RULE);
         if (!jisRule.isEmpty()) {
             return convert(mj, jisRule.get(0), Basis.JIS_UNIFICATION_RULE);
         }
 
         // 2. 法務省戸籍法関連通達・通知
-        List<Candidate> koseki = entry.get(Source.KOSEKI);
-        List<Candidate> kokuji = entry.get(Source.KOKUJI_582_APPENDIX4);
+        List<MapCandidate> koseki = entry.get(Source.KOSEKI);
+        List<MapCandidate> kokuji = entry.get(Source.KOKUJI_582_APPENDIX4);
         if (!koseki.isEmpty()) {
             // 2.1 別字とされるUCSを、戸籍・告示582号（・辞書類）の候補から除く
             Set<String> different = new HashSet<>();
-            for (Candidate c : koseki) {
+            for (MapCandidate c : koseki) {
                 if (NOTE_DIFFERENT_CHARACTER.equals(c.note())) {
                     different.add(c.ucs());
                 }
@@ -92,24 +92,24 @@ final class UniqueSelection {
 
             // 2.2 一つなら、それを選ぶ
             if (koseki.size() == 1) {
-                Candidate c = koseki.get(0);
+                MapCandidate c = koseki.get(0);
                 return convert(mj, c, Basis.ofKosekiKind(c.kind()));
             } else if (koseki.size() > 1) {
                 // 二つ以上で、民二5202号のものが一つだけあれば、それを選ぶ
-                List<Candidate> f = whereKind(koseki, KIND_5202);
+                List<MapCandidate> f = whereKind(koseki, KIND_5202);
                 if (f.size() == 1) {
                     return convert(mj, f.get(0), Basis.MINJI_5202);
                 }
                 // 戸籍統一文字情報 親字・正字のうち、ホップ数が最小のもの
-                List<Candidate> result = whereKind(koseki, KIND_PARENT);
+                List<MapCandidate> result = whereKind(koseki, KIND_PARENT);
                 Integer minHops = null;
-                for (Candidate c : result) {
+                for (MapCandidate c : result) {
                     if (c.hops() != null && (minHops == null || c.hops() < minHops)) {
                         minHops = c.hops();
                     }
                 }
-                List<Candidate> nearest = new ArrayList<>();
-                for (Candidate c : result) {
+                List<MapCandidate> nearest = new ArrayList<>();
+                for (MapCandidate c : result) {
                     if (minHops != null && minHops.equals(c.hops())) {
                         nearest.add(c);
                     }
@@ -120,18 +120,18 @@ final class UniqueSelection {
                     return convert(mj, result.get(0), Basis.KOSEKI_TOITSU_PARENT);
                 } else if (result.size() > 1) {
                     // 民一2842号通達別表（無印）を参照する
-                    List<Candidate> gozoku = new ArrayList<>();
-                    for (Candidate c : koseki) {
+                    List<MapCandidate> gozoku = new ArrayList<>();
+                    for (MapCandidate c : koseki) {
                         if (KIND_2842.equals(c.kind()) && NOTE_UNMARKED.equals(c.note())) {
                             gozoku.add(c);
                         }
                     }
                     if (!gozoku.isEmpty()) {
-                        List<Candidate> merged = new ArrayList<>(result);
+                        List<MapCandidate> merged = new ArrayList<>(result);
                         merged.addAll(gozoku);
                         // 出現回数がちょうど2回のUCS（参照プログラムと同じく、初出順）
                         Map<String, Integer> counts = new LinkedHashMap<>();
-                        for (Candidate c : merged) {
+                        for (MapCandidate c : merged) {
                             counts.merge(c.ucs(), 1, Integer::sum);
                         }
                         List<String> twice = new ArrayList<>();
@@ -141,7 +141,7 @@ final class UniqueSelection {
                             }
                         });
                         if (twice.size() == 1) {
-                            for (Candidate c : merged) {
+                            for (MapCandidate c : merged) {
                                 if (c.ucs().equals(twice.get(0))) {
                                     return convert(mj, c, Basis.KOSEKI_TOITSU_PARENT_AND_MINICHI_2842);
                                 }
@@ -159,7 +159,7 @@ final class UniqueSelection {
         }
 
         // 3. 法務省告示582号別表第四 その一（先頭の候補。データ上は第1順位が先に来る）
-        for (Candidate c : kokuji) {
+        for (MapCandidate c : kokuji) {
             if ("一".equals(c.table())) {
                 return convert(mj, c, Basis.KOKUJI_582_APPENDIX4_PART1);
             }
@@ -174,17 +174,17 @@ final class UniqueSelection {
      * 常用漢字がなく人名用漢字が複数なら水準が最小のもの（同じなら先のもの）。
      * それ以外は参照プログラムでは変換先が未定義になるため、変換しない。
      */
-    private static Decision byKanjiPolicy(String mj, List<Candidate> list, Basis basis) {
-        List<Candidate> joyo = new ArrayList<>();
-        List<Candidate> jinmei = new ArrayList<>();
-        for (Candidate c : list) {
+    private static Decision byKanjiPolicy(String mj, List<MapCandidate> list, Basis basis) {
+        List<MapCandidate> joyo = new ArrayList<>();
+        List<MapCandidate> jinmei = new ArrayList<>();
+        for (MapCandidate c : list) {
             if (POLICY_JOYO.equals(c.policy())) {
                 joyo.add(c);
             } else if (POLICY_JINMEI.equals(c.policy())) {
                 jinmei.add(c);
             }
         }
-        Candidate chosen = null;
+        MapCandidate chosen = null;
         if (joyo.size() == 1) {
             chosen = joyo.get(0);
         } else if (joyo.isEmpty() && jinmei.size() == 1) {
@@ -192,7 +192,7 @@ final class UniqueSelection {
         } else if (joyo.isEmpty() && jinmei.size() > 1) {
             // underscore の _.min と同じ: 比較値が「より小さい」ときだけ更新する（同値なら先のもの）
             double last = Double.POSITIVE_INFINITY;
-            for (Candidate c : jinmei) {
+            for (MapCandidate c : jinmei) {
                 Double v = c.levelForComparison();
                 if (v != null && v < last) {
                     chosen = c;
@@ -206,13 +206,13 @@ final class UniqueSelection {
         return convert(mj, chosen, basis);
     }
 
-    private static Decision convert(String mj, Candidate c, Basis basis) {
+    private static Decision convert(String mj, MapCandidate c, Basis basis) {
         return new Decision.Convert(mj, CodePoints.parseUcs(c.ucs()), c.jisX0213(), basis);
     }
 
-    private static List<Candidate> whereKind(List<Candidate> list, String kind) {
-        List<Candidate> out = new ArrayList<>();
-        for (Candidate c : list) {
+    private static List<MapCandidate> whereKind(List<MapCandidate> list, String kind) {
+        List<MapCandidate> out = new ArrayList<>();
+        for (MapCandidate c : list) {
             if (kind.equals(c.kind())) {
                 out.add(c);
             }
@@ -220,9 +220,9 @@ final class UniqueSelection {
         return out;
     }
 
-    private static List<Candidate> reject(List<Candidate> list, Set<String> ucs) {
-        List<Candidate> out = new ArrayList<>();
-        for (Candidate c : list) {
+    private static List<MapCandidate> reject(List<MapCandidate> list, Set<String> ucs) {
+        List<MapCandidate> out = new ArrayList<>();
+        for (MapCandidate c : list) {
             if (!ucs.contains(c.ucs())) {
                 out.add(c);
             }
