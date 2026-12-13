@@ -221,7 +221,7 @@ for (Replacement rep : r.replacements()) {
     rep.start();          // 0         … 入力でのUTF-16の位置（String#substring と同じ数え方）
     rep.end();            // 1         … 終わりの位置（この位置は含まない）
     rep.original();       // "髙"      … 元の字（異体字セレクタ付きならセレクタも含む）
-    rep.mjName();         // "MJ028902" … MJ文字図形名
+    rep.mjName();         // Optional[MJ028902] … MJ文字図形名（MS932 系の記号の置き換えでは空）
     rep.replacement();    // "高"      … 置き換え先
     rep.jisX0213();       // "1-25-66" … 置き換え先の面区点番号
     rep.basis().label();  // "JIS包摂規準・UCS統合規則" … 根拠
