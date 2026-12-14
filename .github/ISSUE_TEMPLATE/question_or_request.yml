@@ -1,0 +1,10 @@
+name: その他の要望・質問
+description: 機能の要望、使い方の質問、文書の誤りなど、変換結果の報告以外のこと
+body:
+  - type: textarea
+    id: content
+    attributes:
+      label: 内容
+      description: 要望や質問を自由に書いてください。
+    validations:
+      required: true

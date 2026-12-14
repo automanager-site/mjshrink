@@ -1,0 +1,62 @@
+name: 変換結果がおかしい
+description: 置き換え先が違う、置き換わるはずの字が置き換わらない、置き換わらないはずの字が置き換わった、などの報告
+title: "[変換結果] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        報告ありがとうございます。分かる範囲で書いてください。
+        異体字は環境によって表示が変わることがあるため、できれば文字をそのまま貼り付けてください（コードポイント U+XXXX を書き添えてもらえると確実です）。
+  - type: textarea
+    id: input
+    attributes:
+      label: 入力した文字列
+      description: "`shrink` に渡した文字列です。例: 髙橋（U+9AD9 U+6A4B）"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した結果
+      description: 期待した変換後の文字列や、置き換わる・置き換わらないなどの結果です。
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 実際の結果
+      description: "`text()` の値と、分かれば `replacements()`・`unconvertibles()` の内容（根拠や理由）も書いてください。"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 使ったバージョン
+      description: mjshrink のバージョンです。
+      placeholder: "例: 0.3.0"
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: 指定したオプション
+      description: "`withOptions` に渡した `ShrinkOptions` の内容です。指定していなければ「なし」と書いてください（`MjShrinker.getDefault()` をそのまま使った場合は「なし」です）。"
+      placeholder: "例: なし"
+    validations:
+      required: true
+  - type: input
+    id: mj-name
+    attributes:
+      label: 該当する MJ文字図形名
+      description: 分かれば書いてください。
+      placeholder: "例: MJ028902"
+    validations:
+      required: false
+  - type: textarea
+    id: grounds
+    attributes:
+      label: 根拠
+      description: なぜその結果が正しいと考えるかを、分かれば書いてください。参考にした資料の URL があると助かります。
+    validations:
+      required: false
