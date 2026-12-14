@@ -12,7 +12,13 @@ mjshrink の今後の予定と、それに関わる決定事項を記録しま�
   - これにより、`mjshrink-data` の jar には CC BY-SA 2.1 JP のデータだけが、`mjshrink-core` の jar には MIT のコードとデータだけが入る。
 - 変換結果は 0.1.0 と同じ（一意な変換表との突き合わせで 58,862字中 58,862字一致）。
 
-## 0.3.0（済み）
+## 0.3.0（済み。2026-12-14 に Maven Central に公開）
+
+- タグ `v0.3.0`（コミット `07af756`）から、GitHub Actions の Release ワークフローで署名・アップロードし、
+  2026-12-14 に Central Portal で Publish した。
+- 公開した artifact: `site.automanager:mjshrink-parent`・`mjshrink-core`・`mjshrink-data`・`mjshrink`（いずれも 0.3.0）。
+  `mjshrink-tools` は公開していない。
+- 署名の GPG 鍵: ed25519、フィンガープリント `A6ECB37044B9B9C0B7981E8E80DA36C1A408A46E`（keyserver.ubuntu.com に登録）。
 
 ### オプションの実装
 

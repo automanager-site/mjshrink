@@ -10,7 +10,7 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 - 候補の選び方（既定ポリシー）は、IPAの参照プログラム MJ2JISX0213 の「一意な変換」を忠実に再現しています。
   IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と全58,862字で一致することを確認しています（[突き合わせ](#一意な変換表との突き合わせ)）。
 
-バージョン 0.3.0。Java 17 以降。Maven Central への公開の準備（署名・公開用のワークフロー）は済んでいますが、まだ公開していません（[公開](#maven-central-への公開)）。今後の予定は [docs/roadmap.md](docs/roadmap.md) にあります。
+バージョン 0.3.0。Java 17 以降。Maven Central で公開しています（`site.automanager:mjshrink:0.3.0`）。今後の予定は [docs/roadmap.md](docs/roadmap.md) にあります。
 
 ## モジュール
 
@@ -28,11 +28,9 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 
 ### 必要なもの
 
-- **JDK 17 以降**（Eclipse Temurin 17 で確認しています）。jshell・javac を含む JDK が必要です。
-- **環境変数 `JAVA_HOME`** を設定する場合は、JDK 17 以降のフォルダを指していること。Maven は `JAVA_HOME` があればその JDK を、なければ PATH 上の `java` を使います。
-- **Git**（ソースの取得に使います）。
-- **初回だけネット接続**。Maven Wrapper が Maven 3.9.16 の本体を、Maven がプラグインと依存ライブラリをダウンロードします。
-- Maven のインストールは不要です。
+- **JDK 17 以降**（Eclipse Temurin 17 で確認しています）。
+- Maven または Gradle のプロジェクト（ビルドツールを使わない場合は [jar を直接使う](#jar-を直接使う) を参照）。
+- 依存関係は Maven Central から取得します。
 
 JDK を確かめます。まず、PATH 上の `java` が 17 以降かを見ます。
 
@@ -55,44 +53,10 @@ $env:JAVA_HOME
 違っていたら、`JAVA_HOME` を設定し直してください（Windows の「システムの詳細設定」→「環境変数」）。
 **設定を変えたら、ターミナル（や IDE）を開き直します。** 開いたままのターミナルには、変更前の値が残ります。
 
-### 1. ソースを取得する
+### 1. 自分のプロジェクトに追加する
 
-```powershell
-git clone https://github.com/automanager-site/mjshrink.git
-```
-
-```powershell
-cd mjshrink
-```
-
-### 2. ローカルのMavenリポジトリにインストールする
-
-Maven Central に公開していないため、手元でビルドしてローカルのMavenリポジトリ（`%USERPROFILE%\.m2\repository`）に入れます。
-
-```powershell
-.\mvnw.cmd install
-```
-
-- 初回はダウンロードがあるため時間がかかります。Maven の本体は `%USERPROFILE%\.m2\wrapper\dists` に置かれます。
-- テストも実行されます。省く場合は `.\mvnw.cmd install -DskipTests` です。
-- PowerShell では、`.\` を付けずに `mvnw.cmd` と打つと「認識されません」というエラーになります。
-
-### 3. 動作を確かめる
-
-jshell で、インストールした2つの jar を読み込み、「髙橋」が「高橋」になることを確かめます。
-
-```powershell
-$M = "$env:USERPROFILE\.m2\repository\site\automanager"
-jshell --class-path "$M\mjshrink-core\0.3.0\mjshrink-core-0.3.0.jar;$M\mjshrink-data\0.3.0\mjshrink-data-0.3.0.jar" docs\check-install.jsh
-```
-
-`OK mjshrink MJ028902 -> U+9AD8, shrinkMap 1.2.0` と表示されれば成功です。
-（[docs/check-install.jsh](docs/check-install.jsh) は、コンソールの文字コードに左右されないよう、ASCII の文字だけで書いています）
-
-### 4. 自分のプロジェクトに追加する
-
-`mjshrink-core` と `mjshrink-data` の**両方**が必要です（ライセンスが異なるため、core は data に依存していません）。
-まとめて取り込む `mjshrink` を使うのが簡単です。
+変換エンジン（`mjshrink-core`）とデータ（`mjshrink-data`）の**両方**が必要です（ライセンスが異なるため、core は data に依存していません）。
+まとめて取り込む `mjshrink` を1つ追加するのが基本です。
 
 **Maven**
 
@@ -104,7 +68,23 @@ jshell --class-path "$M\mjshrink-core\0.3.0\mjshrink-core-0.3.0.jar;$M\mjshrink-
 </dependency>
 ```
 
-個別に追加する場合:
+**Gradle**
+
+```groovy
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'site.automanager:mjshrink:0.3.0'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'   // 日本語を書いたソースを UTF-8 として読む（つまずきやすい点を参照）
+}
+```
+
+**core と data を個別に追加する場合**（ライセンスを分けて管理したい場合など）
 
 ```xml
 <dependency>
@@ -119,30 +99,37 @@ jshell --class-path "$M\mjshrink-core\0.3.0\mjshrink-core-0.3.0.jar;$M\mjshrink-
 </dependency>
 ```
 
-**Gradle**（Gradle 8.7 で確認しています）
-
-ローカルのMavenリポジトリから取り込むため、`repositories` に `mavenLocal()` を加えます。
-`mjshrink-data` はデータだけでクラスを含まないため、`runtimeOnly` で足ります。
-
 ```groovy
-repositories {
-    mavenLocal()
-    mavenCentral()   // ほかの依存ライブラリ用
-}
-
 dependencies {
     implementation 'site.automanager:mjshrink-core:0.3.0'
-    runtimeOnly 'site.automanager:mjshrink-data:0.3.0'
-}
-
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = 'UTF-8'   // 日本語を書いたソースを UTF-8 として読む（つまずきやすい点を参照）
+    runtimeOnly 'site.automanager:mjshrink-data:0.3.0'   // データだけでクラスを含まないため runtimeOnly で足りる
 }
 ```
 
-**jar を直接使う**（ビルドツールを使わない場合）
+### 2. 動作を確かめる
 
-2つの jar（`mjshrink-core-0.3.0.jar`、`mjshrink-data-0.3.0.jar`）をクラスパスに置きます。
+「髙橋」が「高橋」になることを確かめます。
+
+```java
+import site.automanager.mjshrink.*;
+
+public class Hello {
+    public static void main(String[] args) {
+        ShrinkResult r = MjShrinker.getDefault().shrink("髙橋");
+        Replacement rep = r.replacements().get(0);
+        System.out.println(r.text().equals("高橋") + " " + rep.mjName().orElse("-") + " " + rep.basis());
+        // true MJ028902 JIS_UNIFICATION_RULE
+    }
+}
+```
+
+`true MJ028902 JIS_UNIFICATION_RULE` と表示されれば成功です。
+`IllegalStateException: … mjshrinkmap.tsv がクラスパスにありません` になる場合は、`mjshrink-data` が入っていません（[つまずきやすい点](#つまずきやすい点)）。
+
+### jar を直接使う
+
+ビルドツールを使わない場合は、Maven Central から2つの jar（`mjshrink-core-0.3.0.jar`、`mjshrink-data-0.3.0.jar`）を取得してクラスパスに置きます
+（`https://repo1.maven.org/maven2/site/automanager/mjshrink-core/0.3.0/` など）。
 コンパイルには core だけ、実行には両方が必要です。
 
 ```powershell
@@ -179,6 +166,37 @@ javac -encoding UTF-8 --module-path mjshrink-core-0.3.0.jar -d classes src\modul
 ```powershell
 java --module-path "classes;mjshrink-core-0.3.0.jar;mjshrink-data-0.3.0.jar" -m example/example.Hello
 ```
+
+### ソースからビルドして使う
+
+公開前の変更を試す場合などは、手元でビルドしてローカルのMavenリポジトリ（`%USERPROFILE%\.m2\repository`）に入れます。
+Git と、初回だけネット接続が必要です（Maven Wrapper が Maven 3.9.16 の本体を取得します。Maven のインストールは不要です）。
+
+```powershell
+git clone https://github.com/automanager-site/mjshrink.git
+```
+
+```powershell
+cd mjshrink
+```
+
+```powershell
+.\mvnw.cmd install
+```
+
+- テストも実行されます。省く場合は `.\mvnw.cmd install -DskipTests` です。
+- PowerShell では、`.\` を付けずに `mvnw.cmd` と打つと「認識されません」というエラーになります。
+- Gradle で使う場合は、`repositories` に `mavenLocal()` を加えます。
+
+インストールした jar で動作を確かめるには、jshell で次を実行します。
+
+```powershell
+$M = "$env:USERPROFILE\.m2\repository\site\automanager"
+jshell --class-path "$M\mjshrink-core\0.3.0\mjshrink-core-0.3.0.jar;$M\mjshrink-data\0.3.0\mjshrink-data-0.3.0.jar" docs\check-install.jsh
+```
+
+`OK mjshrink MJ028902 -> U+9AD8, shrinkMap 1.2.0` と表示されれば成功です。
+（[docs/check-install.jsh](docs/check-install.jsh) は、コンソールの文字コードに左右されないよう、ASCII の文字だけで書いています）
 
 ### つまずきやすい点
 
@@ -644,7 +662,8 @@ GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）で、ma
 
 ## Maven Central への公開
 
-`mjshrink-parent`・`mjshrink-core`・`mjshrink-data`・`mjshrink` を公開します（`mjshrink-tools` は公開しません）。
+`mjshrink-parent`・`mjshrink-core`・`mjshrink-data`・`mjshrink` を公開しています（`mjshrink-tools` は公開しません）。
+0.3.0 を 2026-12-14 に公開しました。署名の GPG 鍵のフィンガープリントは `A6ECB37044B9B9C0B7981E8E80DA36C1A408A46E` です（keyserver.ubuntu.com）。
 `v` で始まるタグをプッシュすると、GitHub Actions（[.github/workflows/release.yml](.github/workflows/release.yml)）が
 テスト・署名を行って Central Portal にアップロードします。**公開（Publish）は自動では行いません。** Central Portal の画面で確かめてから公開します。
 
