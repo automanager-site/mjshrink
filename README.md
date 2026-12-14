@@ -286,6 +286,72 @@ if (r.isFullyConverted()) {
 - `original()` は、常に `input.substring(start, end)` と同じです。
 - 変換した結果をもう一度変換しても、結果は変わりません（置き換え先はすべて JIS X 0213 の範囲の文字です）。
 
+### 名寄せに使う
+
+「髙橋」と「高橋」のように、異体字の違いを無視して2つの名前を突き合わせるには、両方を縮退してから比べます。
+
+```java
+import site.automanager.mjshrink.MjShrinker;
+import site.automanager.mjshrink.ShrinkResult;
+
+enum Match { SAME, DIFFERENT, NEEDS_REVIEW }
+
+static Match compare(MjShrinker shrinker, String x, String y) {
+    ShrinkResult a = shrinker.shrink(x);
+    ShrinkResult b = shrinker.shrink(y);
+    if (a.text().equals(b.text())) {
+        return Match.SAME;           // 変換不可の字が残っていても、同じ字どうしなら一致
+    }
+    if (!a.isFullyConverted() || !b.isFullyConverted()) {
+        return Match.NEEDS_REVIEW;   // 変換不可の字のせいで違うだけかもしれない
+    }
+    return Match.DIFFERENT;
+}
+```
+
+| x | y | 結果 | 理由 |
+|---|---|---|---|
+| 髙橋 | 高橋 | `SAME` | 髙 が 高 に置き換わる |
+| 𠮷田 | 吉田 | `SAME` | 𠮷 が 吉 に置き換わる |
+| 斎藤 | 齋藤 | `DIFFERENT` | 斎・齋 はどちらも JIS X 0213 の字なので、そのまま残る |
+| 㐖田 | 乱田 | `NEEDS_REVIEW` | 㐖（U+3416）は既定ポリシーでは候補なし（`NO_CANDIDATE`）で、そのまま残る |
+| ＡＢＣ商事 | ABC商事 | `NEEDS_REVIEW` | 全角英字は対象外（`NOT_MJ_CHARACTER`） |
+| たかはし | タカハシ | `DIFFERENT` | ひらがなとカタカナは揃えない |
+
+- **変換不可の字が残った場合**: `isFullyConverted()` が `false` の結果は、異体字が揃っていない可能性があります。
+  上の例では、文字列が違えば `NEEDS_REVIEW` として、人が確かめる側に回しています。
+  `unconvertibles()` の `reason()` を見て、たとえば `NO_CANDIDATE` の字は人が確かめる、
+  `NOT_MJ_CHARACTER` の全角英数字は下の揃えを先に行う、のように扱いを分けられます。
+  既定で使わない情報源を有効にすると（[オプション](#オプション)）、`NO_CANDIDATE` の字の一部も置き換わります。
+- **既定ポリシーは、JIS X 0213 の範囲の字どうしを揃えません。** 斎・齋・齊、辺・邊・邉 などは、どれも範囲内なのでそのまま残ります。
+  これらを同じものとして扱うかどうかは、利用する側で決めてください。
+- **全角・半角、ひらがな・カタカナの揃えは、mjshrink の対象外です。** 必要なら、呼び出す側で縮退の前に行ってください。
+  漢字に触れない変換なら、縮退の結果には影響しません。たとえば次のようにします（全角スペースや半角カタカナなどは、必要に応じて加えてください）。
+
+  ```java
+  // 全角英数字・記号（U+FF01〜U+FF5E）を ASCII に、ひらがな（U+3041〜U+3096）をカタカナにする。漢字には触れない
+  static String fold(String s) {
+      StringBuilder b = new StringBuilder(s.length());
+      s.codePoints().forEach(c -> {
+          if (c >= 0xFF01 && c <= 0xFF5E) {
+              c -= 0xFEE0;
+          } else if (c >= 0x3041 && c <= 0x3096) {
+              c += 0x60;
+          }
+          b.appendCodePoint(c);
+      });
+      return b.toString();
+  }
+
+  compare(shrinker, fold("ＡＢＣ商事"), fold("ABC商事"));   // SAME
+  compare(shrinker, fold("たかはし"), fold("タカハシ"));     // SAME
+  ```
+
+- **Unicode の正規化は行いません**（[文字の扱い](#文字の扱い)）。全角・半角を揃えるために NFKC を使うと、
+  CJK互換漢字も統合漢字に変わり（例: U+FA12 晴 → U+6674 晴）、MJ文字図形名の判定が変わります。
+  正規化を使う場合は、その影響を確かめたうえで行ってください。
+- 変換結果を保存して後から突き合わせる場合は、[変換結果の互換性とバージョンの付け方](#変換結果の互換性とバージョンの付け方) も参照してください。
+
 ### 文字の扱い
 
 文字列は「基底の文字＋それに続く異体字セレクタ（U+FE00〜U+FE0F、U+E0100〜U+E01EF）」を1文字として扱います。
