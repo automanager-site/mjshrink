@@ -318,6 +318,8 @@ static Match compare(MjShrinker shrinker, String x, String y) {
 | ＡＢＣ商事 | ABC商事 | `NEEDS_REVIEW` | 全角英字は対象外（`NOT_MJ_CHARACTER`） |
 | たかはし | タカハシ | `DIFFERENT` | ひらがなとカタカナは揃えない |
 
+この節の例の結果は、テスト（`MjShrinkerTest` の `READMEの名寄せの例`）で確かめています。
+
 - **変換不可の字が残った場合**: `isFullyConverted()` が `false` の結果は、異体字が揃っていない可能性があります。
   上の例では、文字列が違えば `NEEDS_REVIEW` として、人が確かめる側に回しています。
   `unconvertibles()` の `reason()` を見て、たとえば `NO_CANDIDATE` の字は人が確かめる、

@@ -264,4 +264,50 @@ class MjShrinkerTest {
         assertEquals("1.2.0", p.get("shrinkMap.version"));
         assertEquals("006.02", p.get("mji.version"));
     }
+
+    // ---- README の「名寄せに使う」の例（README を直したら、ここも合わせる） ----
+
+    private enum Match { SAME, DIFFERENT, NEEDS_REVIEW }
+
+    private static Match compare(MjShrinker shrinker, String x, String y) {
+        ShrinkResult a = shrinker.shrink(x);
+        ShrinkResult b = shrinker.shrink(y);
+        if (a.text().equals(b.text())) {
+            return Match.SAME;
+        }
+        if (!a.isFullyConverted() || !b.isFullyConverted()) {
+            return Match.NEEDS_REVIEW;
+        }
+        return Match.DIFFERENT;
+    }
+
+    private static String fold(String s) {
+        StringBuilder b = new StringBuilder(s.length());
+        s.codePoints().forEach(c -> {
+            if (c >= 0xFF01 && c <= 0xFF5E) {
+                c -= 0xFEE0;
+            } else if (c >= 0x3041 && c <= 0x3096) {
+                c += 0x60;
+            }
+            b.appendCodePoint(c);
+        });
+        return b.toString();
+    }
+
+    @Test
+    void READMEの名寄せの例() {
+        assertEquals(Match.SAME, compare(SHRINKER, "髙橋", "高橋"));
+        assertEquals(Match.SAME, compare(SHRINKER, cp(0x20BB7) + "田", "吉田"));
+        assertEquals(Match.DIFFERENT, compare(SHRINKER, "斎藤", "齋藤"));
+        assertEquals(Match.NEEDS_REVIEW, compare(SHRINKER, cp(0x3416) + "田", "乱田"));
+        assertEquals(Match.NEEDS_REVIEW, compare(SHRINKER, "ＡＢＣ商事", "ABC商事"));
+        assertEquals(Match.DIFFERENT, compare(SHRINKER, "たかはし", "タカハシ"));
+        assertEquals(Match.SAME, compare(SHRINKER, fold("ＡＢＣ商事"), fold("ABC商事")));
+        assertEquals(Match.SAME, compare(SHRINKER, fold("たかはし"), fold("タカハシ")));
+        // JIS X 0213 の範囲の字どうしは揃えない
+        String kept = "斎齋齊辺邊邉";
+        ShrinkResult r = SHRINKER.shrink(kept);
+        assertEquals(kept, r.text());
+        assertTrue(r.replacements().isEmpty() && r.unconvertibles().isEmpty());
+    }
 }
