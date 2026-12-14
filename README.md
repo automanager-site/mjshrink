@@ -503,6 +503,48 @@ IPAの参照プログラム「MJ縮退マップから一意な選択」[MJ2JISX0
 - **デジタル庁の代替マップ**（行政事務標準文字の縮退・代替）との一致は保証しません。本ライブラリが再現するのは、IPAの参照プログラムによる「一意な変換」です。
 - MJ縮退マップ Ver.1.2.0 の内容そのものの正しさは検証していません。
 
+## 変換結果の互換性とバージョンの付け方
+
+名寄せなどで変換結果を保存して突き合わせる場合、API が同じでも変換結果が変わると、既存のデータと突き合わなくなります。
+そのため、バージョン番号は公開APIの互換性に加えて、**既定（`MjShrinker.getDefault()`）の変換結果が変わるかどうか**で付けます。
+
+| 変更の内容 | 上げる番号 |
+|---|---|
+| 既定の変換結果が変わる変更 | メジャー |
+| 縮退マップ・MJ文字情報一覧表・JIS X 0213 の表などのデータの版を上げ、既定の変換結果が変わる場合 | メジャー |
+| 公開APIの互換性のない変更 | メジャー |
+| 既定の変換結果を変えない追加（新しいオプション、新しいメソッドなど） | マイナー |
+| 既定の変換結果を変えないバグ修正、文書の修正 | パッチ |
+
+- **1.0 より前（0.x）は、マイナーバージョンでも互換性のない変更をすることがあります。**
+  たとえば 0.3.0 では、`Replacement.mjName()` の戻り値を `String` から `Optional<String>` に変えました。
+  0.x を使う場合は、バージョンを固定し、上げるときは [GitHub の Releases](https://github.com/automanager-site/mjshrink/releases) で変更点を確かめてください。
+- オプション（`withOptions`）を指定したときの結果は、上の「既定の変換結果」に含めません。
+  ただし、オプションの結果を変える変更も Releases に書きます。
+- 1.0 は、この方針を守れる状態になってから出します（[docs/roadmap.md](docs/roadmap.md)）。
+
+### 使っている版を確かめる
+
+変換結果を保存する場合は、どの版で変換したかも一緒に記録しておくと、後から突き合わせ直すときに役立ちます。
+データの版は `dataProperties()` で、ライブラリのバージョンは jar に入っている `pom.properties` で確かめられます。
+
+```java
+MjShrinker shrinker = MjShrinker.getDefault();
+Map<String, String> data = shrinker.dataProperties();
+data.get("shrinkMap.version");   // "1.2.0"  … MJ縮退マップの版
+data.get("mji.version");         // "006.02" … MJ文字情報一覧表の版
+data.get("jisx0213.sha256");     // JIS X 0213 の表の元ファイルの SHA-256
+
+Properties p = new Properties();
+try (InputStream in = MjShrinker.class.getResourceAsStream(
+        "/META-INF/maven/site.automanager/mjshrink-core/pom.properties")) {
+    p.load(in);
+}
+p.getProperty("version");        // "0.3.0" … mjshrink-core のバージョン
+```
+
+`dataProperties()` のキーは、ほかに各ファイルの `*.file`・`*.sha256`・`*.entries` と `shrinkMap.issued` があります。
+
 ## データの出典と帰属表示
 
 `mjshrink-data` のデータは、次のIPA（独立行政法人情報処理推進機構）の著作物を加工したものです。
