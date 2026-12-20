@@ -4,6 +4,7 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 
 [![Maven Central](https://img.shields.io/maven-central/v/site.automanager/mjshrink)](https://central.sonatype.com/artifact/site.automanager/mjshrink)
 [![CI](https://github.com/automanager-site/mjshrink/actions/workflows/ci.yml/badge.svg)](https://github.com/automanager-site/mjshrink/actions/workflows/ci.yml)
+[![Javadoc](https://img.shields.io/badge/javadoc-mjshrink--core-blue)](https://javadoc.io/doc/site.automanager/mjshrink-core)
 [![License (code): MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
 [![License (data): CC BY-SA 2.1 JP](https://img.shields.io/badge/data-CC%20BY--SA%202.1%20JP-lightgrey)](LICENSE-DATA)
 
@@ -467,8 +468,34 @@ JIS系の「〜」（U+301C）、「−」（U+2212）、「—」（U+2014）�
 通常は `getDefault()` で足ります。
 
 **Unicode の正規化（NFC）をしてから渡すべきですか。**
-本ライブラリは正規化を行いません。NFC は CJK互換漢字を統合漢字に変える（例: U+FA12 晴 → U+6674 晴）ため、
+本ライブラリは正規化を行いません。NFC は CJK互換漢字を統合漢字に変える（例: U+FA10 塚 → U+585A 塚）ため、
 正規化すると、MJ文字図形名の判定や報告の位置が変わります。正規化が必要な場合は、その影響を確かめたうえで呼び出す側で行ってください。
+「が」などが濁点と分かれている場合だけを直したいときは、次の質問の方法が使えます。
+
+**「が」が「か」と濁点に分かれていて、濁点が変換不可になります。**
+macOS で作ったファイル名などでは、「が」が「か」（U+304B）と結合用の濁点（U+3099）の2つに分かれていることがあります（NFD）。
+本ライブラリは1つずつ判定するため、濁点 U+3099 は `NOT_MJ_CHARACTER` として報告します。
+一方、半濁点 U+309A は「か゚」（JIS X 0213 の 1-04-87）などの結合文字列に使われるので範囲内として扱い、
+分かれた「ぱ」（U+306F U+309A）は分かれたまま `isFullyConverted()` が `true` になります。
+
+かなと濁点・半濁点の組だけを1文字に合成してから渡すと、どちらも1文字の「が」「ぱ」になります。
+文字列全体を NFC にしないので、CJK互換漢字（塚 U+FA10 など）は変わりません。
+
+```java
+private static final Pattern KANA_WITH_MARK =
+        Pattern.compile("[\\u3041-\\u3096\\u309D\\u30A1-\\u30FA\\u30FD][\\u3099\\u309A]");
+
+/** かなと、それに続く結合用の濁点・半濁点の組だけを NFC で1文字にする。 */
+static String composeKanaMarks(String s) {
+    return KANA_WITH_MARK.matcher(s).replaceAll(
+            m -> Matcher.quoteReplacement(Normalizer.normalize(m.group(), Normalizer.Form.NFC)));
+}
+
+MjShrinker.getDefault().shrink(composeKanaMarks(text));
+```
+
+- 1文字にできない組（「か゚」など）は、そのまま残ります。
+- 合成すると文字列の長さが変わるため、報告の位置（`start`・`end`）は合成した後の文字列での位置になります。元の文字列はそのまま保存しておいてください。
 
 ## オプション
 

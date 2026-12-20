@@ -6,9 +6,12 @@ package site.automanager.mjshrink;
 
 import org.junit.jupiter.api.Test;
 
+import java.text.Normalizer;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
@@ -309,5 +312,42 @@ class MjShrinkerTest {
         ShrinkResult r = SHRINKER.shrink(kept);
         assertEquals(kept, r.text());
         assertTrue(r.replacements().isEmpty() && r.unconvertibles().isEmpty());
+    }
+
+    // ---- README の「「が」が「か」と濁点に分かれていて…」の例（README を直したら、ここも合わせる） ----
+
+    private static final Pattern KANA_WITH_MARK =
+            Pattern.compile("[\\u3041-\\u3096\\u309D\\u30A1-\\u30FA\\u30FD][\\u3099\\u309A]");
+
+    static String composeKanaMarks(String s) {
+        return KANA_WITH_MARK.matcher(s).replaceAll(
+                m -> Matcher.quoteReplacement(Normalizer.normalize(m.group(), Normalizer.Form.NFC)));
+    }
+
+    @Test
+    void READMEの濁点を合成する例() {
+        String nfd = Normalizer.normalize("がぱゞヴヷ", Normalizer.Form.NFD);
+        assertEquals(cp(0x304B, 0x3099, 0x306F, 0x309A, 0x309D, 0x3099, 0x30A6, 0x3099, 0x30EF, 0x3099), nfd);
+
+        // そのまま渡すと、濁点 U+3099 は変換不可。分かれた「ぱ」は分かれたまま範囲内として残る
+        ShrinkResult raw = SHRINKER.shrink(nfd);
+        assertEquals(nfd, raw.text());
+        assertEquals(4, raw.unconvertibles().size());
+        assertTrue(raw.unconvertibles().stream().allMatch(
+                u -> u.original().equals(cp(0x3099)) && u.reason() == UnconvertibleReason.NOT_MJ_CHARACTER));
+        assertTrue(SHRINKER.shrink(cp(0x306F, 0x309A)).isFullyConverted());
+
+        // 合成してから渡すと、1文字のかなになる
+        ShrinkResult composed = SHRINKER.shrink(composeKanaMarks(nfd));
+        assertEquals("がぱゞヴヷ", composed.text());
+        assertTrue(composed.isFullyConverted());
+
+        // 1文字にできない組（か゚ は JIS X 0213 の結合文字列）と CJK互換漢字（塚 U+FA10）は変わらない。NFC なら 塚 は変わる
+        String other = cp(0x304B, 0x309A, 0xFA10);
+        assertEquals(other, composeKanaMarks(other));
+        assertEquals(cp(0x304B, 0x309A, 0x585A), Normalizer.normalize(other, Normalizer.Form.NFC));
+        ShrinkResult kept = SHRINKER.shrink(composeKanaMarks(other));
+        assertEquals(other, kept.text());
+        assertTrue(kept.replacements().isEmpty() && kept.unconvertibles().isEmpty());
     }
 }
