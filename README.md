@@ -2,6 +2,24 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 
 # mjshrink
 
+[![Maven Central](https://img.shields.io/maven-central/v/site.automanager/mjshrink)](https://central.sonatype.com/artifact/site.automanager/mjshrink)
+[![CI](https://github.com/automanager-site/mjshrink/actions/workflows/ci.yml/badge.svg)](https://github.com/automanager-site/mjshrink/actions/workflows/ci.yml)
+[![License (code): MIT](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![License (data): CC BY-SA 2.1 JP](https://img.shields.io/badge/data-CC%20BY--SA%202.1%20JP-lightgrey)](LICENSE-DATA)
+
+外字・異体字（MJ文字）が混ざった氏名や住所などのデータを JIS X 0213 の範囲の字にそろえ、名寄せ・重複チェック・システム連携での照合をしやすくするためのライブラリです（例: [名寄せに使う](#名寄せに使う)）。
+元の文字列はそのまま保存し、そろえた文字列は照合用に別に持つ使い方をおすすめします。
+
+| 入力 | 変換後（`text()`） | 報告 |
+|---|---|---|
+| 髙橋 | 高橋 | `replacements`: 髙 → 高（MJ028902、JIS包摂規準・UCS統合規則） |
+| 𠮷田 | 吉田 | `replacements`: 𠮷 → 吉（MJ032129、JIS包摂規準・UCS統合規則） |
+| 葛󠄃飾区（葛 U+845B に異体字セレクタ U+E0103） | 葛飾区 | `replacements`: 葛󠄃 → 葛（MJ022336、JIS包摂規準・UCS統合規則。セレクタが外れる） |
+| 㐖田 | 㐖田（そのまま） | `unconvertibles`: 㐖 U+3416（MJ000013、`NO_CANDIDATE`） |
+| ＡＢＣ商事 | ＡＢＣ商事（そのまま） | `unconvertibles`: Ａ・Ｂ・Ｃ（`NOT_MJ_CHARACTER`） |
+
+（0.3.0 の既定ポリシー `MjShrinker.getDefault()` での実行結果。変換不可の字は勝手に変えず、`isFullyConverted()` が `false` になります）
+
 文字情報基盤（MJ）の文字を含む文字列を、IPAの「MJ縮退マップ」に基づいて JIS X 0213 の範囲の文字に置き換えます。
 
 - 置き換えた文字ごとに、位置・元の字・MJ文字図形名・置き換え先・根拠の種類を返します。
