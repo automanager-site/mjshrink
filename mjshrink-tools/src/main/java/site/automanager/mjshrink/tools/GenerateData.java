@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
  */
 public final class GenerateData {
 
-    /** README に記載している入力ファイルのSHA-256。異なる場合は警告する。 */
+    /** docs/CONTRIBUTING.md に記載している入力ファイルのSHA-256。異なる場合は警告する。 */
     static final Map<String, String> KNOWN_SHA256 = Map.of(
             "MJShrinkMap.1.2.0.json", "275b57ecd5929edb822c05a7e4326980b7028466384afe323ed7209f48acd8cd",
             "mji.00602.xlsx", "f79075bf006b66c5e57a6df60503c5a01679cabbcea2f124eb3758593cf6fd3f",
@@ -75,7 +75,7 @@ public final class GenerateData {
         for (Path p : new Path[] {shrinkMap, mji, jis}) {
             if (!Files.isRegularFile(p)) {
                 throw new IllegalArgumentException("入力ファイルがありません: " + p.toAbsolutePath()
-                        + "（取得手順は README の「データの生成」を参照）");
+                        + "（取得手順は docs/CONTRIBUTING.md の「データの生成」を参照）");
             }
         }
         Files.createDirectories(out);
@@ -122,7 +122,7 @@ public final class GenerateData {
     private static void checkKnown(Path p, String sha) {
         String known = KNOWN_SHA256.get(p.getFileName().toString());
         if (known != null && !known.isEmpty() && !known.equals(sha)) {
-            System.err.printf("警告: %s のSHA-256が README の記載と異なります（%s）%n", p.getFileName(), sha);
+            System.err.printf("警告: %s のSHA-256が docs/CONTRIBUTING.md の記載と異なります（%s）%n", p.getFileName(), sha);
         }
     }
 

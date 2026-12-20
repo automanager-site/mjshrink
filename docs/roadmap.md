@@ -44,7 +44,7 @@ MS932 系の記号の置き換え、JIS X 0213 の範囲の判定表を指定で
 
 `v` で始まるタグのプッシュで動く [.github/workflows/release.yml](../.github/workflows/release.yml) を加えた。
 タグとプロジェクトのバージョンの一致を確かめ、テスト・署名・アップロードを行う。
-Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録は、リポジトリの管理者が行う（README の「Maven Central への公開」）。
+Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録は、リポジトリの管理者が行う（[RELEASING.md](RELEASING.md)）。
 
 ### まとめ用の artifact
 

@@ -1,4 +1,4 @@
-# Maven Central への公開（README の「公開」を参照）
+# Maven Central への公開（docs/RELEASING.md を参照）
 #
 # - v で始まるタグ（例: v0.3.0）をプッシュすると動く。タグとプロジェクトのバージョンが違えば止まる。
 # - テストを実行し、ソースと Javadoc の jar を作り、GPG で署名して Central Portal にアップロードする。
