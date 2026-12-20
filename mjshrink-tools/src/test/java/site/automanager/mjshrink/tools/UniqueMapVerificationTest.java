@@ -32,7 +32,7 @@ class UniqueMapVerificationTest {
         Path table = Path.of(System.getProperty("mjshrink.uniqueMap", workDir + "/MJSU.1.2.0.json"));
         if (!Files.isRegularFile(table)) {
             fail("一意な変換表がありません: " + table.toAbsolutePath()
-                    + "（README の「一意な変換表との突き合わせ」を参照）");
+                    + "（docs/CONTRIBUTING.md の「一意な変換表との突き合わせ」を参照）");
         }
         UniqueMapVerifier.Result r = UniqueMapVerifier.verify(table, MjShrinker.getDefault());
         Path report = Path.of("target", "unique-map-mismatches.tsv");

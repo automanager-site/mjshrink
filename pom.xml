@@ -94,7 +94,7 @@
 
     <!-- 公開APIの互換性の確認（mjshrink-core の japicmp）。比べる相手は Maven Central に公開した直前の版。公開のたびに上げる -->
     <mjshrink.api.baseline>0.3.0</mjshrink.api.baseline>
-    <!-- 互換性のない変更を意図して入れる場合だけ false にする（README の「公開APIの互換性の確認」） -->
+    <!-- 互換性のない変更を意図して入れる場合だけ false にする（docs/CONTRIBUTING.md の「変換結果と公開APIの確認」） -->
     <mjshrink.api.breakOnIncompatible>true</mjshrink.api.breakOnIncompatible>
   </properties>
 

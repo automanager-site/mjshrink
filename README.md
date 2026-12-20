@@ -27,9 +27,11 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 - 置き換えられない文字は勝手に変えず、理由とともに報告します。
 - 異体字セレクタ（IVS・SVS）付きの文字は、セレクタまで含めて1文字として扱います。セレクタだけがちぎれることはありません。
 - 候補の選び方（既定ポリシー）は、IPAの参照プログラム MJ2JISX0213 の「一意な変換」を忠実に再現しています。
-  IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と全58,862字で一致することを確認しています（[突き合わせ](#一意な変換表との突き合わせ)）。
+  IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と全58,862字で一致することを確認しています（[突き合わせ](docs/CONTRIBUTING.md#一意な変換表との突き合わせ)）。
 
 バージョン 0.3.0。Java 17 以降。Maven Central で公開しています（`site.automanager:mjshrink:0.3.0`）。今後の予定は [docs/roadmap.md](docs/roadmap.md) にあります。
+
+**目次:** [モジュール](#モジュール) ・ [使い始める](#使い始める) ・ [使い方](#使い方) ・ [オプション](#オプション) ・ [既定ポリシー](#既定ポリシー) ・ [対象外](#対象外) ・ [変換結果の互換性とバージョンの付け方](#変換結果の互換性とバージョンの付け方) ・ [よくある質問](#よくある質問) ・ [データの出典と帰属表示](#データの出典と帰属表示) ・ [開発と公開](#開発と公開) ・ [ライセンス](#ライセンス)
 
 ## モジュール
 
@@ -280,7 +282,7 @@ shrinker.decisions();          // 全58,862字の判定
 shrinker.dataProperties();     // データの版（shrinkMap.version=1.2.0、mji.version=006.02 など）
 ```
 
-詳しくは Javadoc を参照してください（[生成方法](#javadoc)）。
+詳しくは Javadoc を参照してください（[生成方法](docs/CONTRIBUTING.md#javadoc)）。
 
 ### 結果の使い方
 
@@ -407,7 +409,7 @@ static Match compare(MjShrinker shrinker, String x, String y) {
 
 | 値 | 意味 | MJ文字図形名 | 対処の目安 |
 |---|---|---|---|
-| `NO_CANDIDATE` | MJ文字だが、既定ポリシーで使う情報源に候補がない（参照プログラムの「候補なし」）。全58,862字のうち31,265字 | あり | 人が字形を確かめて決める。[オプション](#オプション)の情報源を有効にする |
+| `NO_CANDIDATE` | MJ文字だが、既定ポリシーで使う情報源に候補がない（参照プログラムの「候補なし」）。全58,862字のうち31,265字（[内訳](#縮退する字としない字の内訳)） | あり | 人が字形を確かめて決める。[オプション](#オプション)の情報源を有効にする |
 | `AMBIGUOUS_FALLBACK` | オプションの情報源に候補があるが、選び方（`CandidateChooser`）が選ばなかった。`candidates()` に候補の一覧が入る | あり | 候補から人が選ぶ |
 | `EXCLUDED_BY_EXCEPTION_LIST` | 参照プログラムの例外リストで、変換先「＿」（U+FF3F）とされている（13字）。「＿」には置き換えない | あり | 人が確かめて決める |
 | `UNDETERMINED` | 参照プログラムの手順では変換先が定まらない（Ver.1.2.0 のデータでは該当なし） | あり | 人が確かめて決める |
@@ -415,87 +417,30 @@ static Match compare(MjShrinker shrinker, String x, String y) {
 | `NOT_MJ_CHARACTER` | MJ文字でも JIS X 0213 の文字でもない（ASCII と JIS X 0201 の半角カタカナは報告しない） | なし | 受け取る側のシステムで扱えるかを確かめる（[よくある質問](#よくある質問)） |
 | `REPLACEMENT_OUT_OF_RANGE` | 置き換え先が、選んだ範囲（`JisRange`）にない。`JisRange.custom` で範囲を狭めた場合だけ起きる（既定の範囲では起きない） | MJ文字ならあり（MS932 系の記号ならなし） | 人が確かめて決める。範囲を変えていないインスタンスの `decide` で置き換え先を確かめられる |
 
-## よくある質問
+### 縮退する字としない字の内訳
 
-**「校」や「﨑」が置き換わらないのはなぜですか。**
-セレクタなしの「校」（U+6821）や「﨑」（U+FA11、JIS X 0213 の 1-47-82）は、もともと JIS X 0213 の範囲の文字なので、そのまま残します。
-MJ文字でもありますが（`mjNameOf("校")` は MJ013846 を返します）、`shrink` では置き換えも報告もしません。
-縮退マップでの判定を知りたい場合は、`decide("MJ013846")` を使ってください。
+Unicode の文字を1文字ずつ既定の設定で変換すると、次のように分かれます（Java 21 で割り当て済みの字で数えた値。詳しい内訳と数え方は [docs/breakdown.md](docs/breakdown.md)）。
 
-**「髙」は置き換わるのに「﨑」は置き換わらないのはなぜですか。**
-「髙」（U+9AD9）は JIS X 0213 に含まれない（Windows の拡張文字）ため、MJ文字として「高」に置き換えます。「﨑」は JIS X 0213 に含まれます。
+| 分類 | 字数 | 主な字 |
+|---|---:|---|
+| そのまま通る | 11,306 | JIS X 0213 の範囲の字（かな・JIS漢字など）、ASCII、半角カタカナ |
+| 縮退する（`replacements`） | 12,561 | 髙 → 高、𠮷 → 吉 など |
+| MJ文字だが縮退しない（`NO_CANDIDATE`、`EXCLUDED_BY_EXCEPTION_LIST`） | 29,992 | 候補なし 29,981字、例外リストで除外 11字 |
+| MJ文字ではない（`NOT_MJ_CHARACTER`） | 232,604 | ハングル、拡張B以降の漢字の多く、絵文字、全角英数字など。うち 137,468字は私用領域 |
+| 異体字セレクタ単体（`UNKNOWN_VARIATION_SEQUENCE`） | 256 | 前の字なしで来た異体字セレクタ |
 
-**Windows で入力した「～」「－」「―」が変換不可になります。**
-Windows（MS932）で入力した全角チルダ「～」（U+FF5E）、全角ハイフンマイナス「－」（U+FF0D）、水平線「―」（U+2015）などは、
-JIS系の「〜」（U+301C）、「−」（U+2212）、「—」（U+2014）とは別の文字です。MJ文字でもなく、判定に使う `JISX0213_UCS.json` にもないため、
-勝手に置き換えずに `NOT_MJ_CHARACTER` として報告します。
+- 1文字ずつの数なので、異体字セレクタ付きの並び（IVS・SVS）は入っていません。
+- 「MJ文字ではない」の字数だけは、Unicode の版（実行する JDK）で変わります。ほかの字数は変わりません。
+- 件数はテスト（`BreakdownTest`）で確かめています。
 
-- 受け取る側のシステムが MS932 で扱う場合は、むしろ JIS系の「〜」「−」「—」のほうが扱えません（Java の `windows-31j` では「?」になります）。
-  どちらに寄せるべきかは、受け取る側のシステムで決まります。
-- `ShrinkOptions.builder().replaceMs932Symbols(true)` で、10字を JIS系の字に置き換えられます（[オプション](#オプション)）。
+**「候補なし」（`NO_CANDIDATE`）は、MJ文字情報一覧表には載っているが、既定ポリシーで使う情報源に縮退先がない字です。**
+字そのものの定義がないわけではなく、MJ文字図形名は分かります（`mjName()`）。MJ縮退マップで候補なしになる 31,265字の中身は次のとおりです。
 
-**`NO_CANDIDATE` の字を何とか置き換えたいです。**
-既定ポリシーは、IPAの参照プログラムと同じ情報源だけを使います。縮退マップには「辞書類等による関連字」などの候補がある字もありますが、
-別の字を含むことがあるため、既定では使いません（例: MJ059589 の候補は 衛・衞 の2つで、どちらかに決められません）。
-0.3 から、これらを明示的に有効にできます（[オプション](#オプション)）。
+- 縮退マップに候補が1つもない: 23,011字（例: 㐁 U+3401）。どのオプションでも変わりません
+- 既定で使わない情報源にだけ候補がある: 8,186字（例: 㐖 U+3416。法務省告示582号別表第四 その二に「乱」）
+- 既定の情報源の候補が、戸籍の通達で「別字」とされて除かれた: 68字（例: 㬌 U+3B0C。「景」は別字）
 
-**異体字セレクタ付きの字は、どう扱われますか。**
-セレクタまで含めて1文字として扱い、セレクタだけがちぎれることはありません。置き換えた場合はセレクタが外れ、
-置き換えなかった場合はセレクタも含めてそのまま残ります。報告の `original()` にもセレクタが含まれます。
-
-**出力は必ず JIS X 0213 の範囲になりますか。**
-`isFullyConverted()` が `true` のときだけです。変換不可の文字は入力のまま残ります。
-
-**どのくらい速いですか。メモリはどのくらい使いますか。**
-開発者の手元の環境（2コア4スレッドのノートPC、Windows、Temurin 17）で [性能の計測](#性能の計測) を実行した目安は次のとおりです。
-環境によって大きく変わるので、必要なら自分の環境で測ってください。
-
-| 処理 | 目安 |
-|---|---|
-| 最初の `getDefault()` でのデータの読み込み | 約1秒、ヒープ約40MB（1回だけ） |
-| 短い文字列（8〜31字、MJ文字2%）の変換 | 1スレッドで約55万件/秒、4スレッドで約157万件/秒 |
-| 長い文章（MJ文字1%）の変換 | 約1,400万字/秒（1,000万字で約0.7秒） |
-| MJ文字だけの文章の変換 | 置き換わる字だけで約200万字/秒、変換不可の字だけで約400万字/秒 |
-
-- 処理時間は文章の長さにほぼ比例します。MJ文字が多いほど、1件ごとに結果を作るため遅くなります。
-- 結果（`ShrinkResult`）は、変換後の文字列に加えて、置き換え・変換不可1件ごとにオブジェクトを持ちます。
-  MJ文字だけの100万字の文章では、結果が約50MBのヒープを使います。非常に長い文章でMJ文字が多い場合は、分けて変換してください。
-- `MjShrinker` は不変でスレッドセーフなので、1つのインスタンスを複数のスレッドで使い回してください。
-  `load(ClassLoader)` は呼ぶたびにデータを読み込みます（2回目以降で約0.4秒）。
-
-**`MjShrinker.load(ClassLoader)` はいつ使いますか。**
-アプリケーションサーバーやプラグインの仕組みなどで、`mjshrink-core` と `mjshrink-data` が別のクラスローダーにある場合に使います。
-通常は `getDefault()` で足ります。
-
-**Unicode の正規化（NFC）をしてから渡すべきですか。**
-本ライブラリは正規化を行いません。NFC は CJK互換漢字を統合漢字に変える（例: U+FA10 塚 → U+585A 塚）ため、
-正規化すると、MJ文字図形名の判定や報告の位置が変わります。正規化が必要な場合は、その影響を確かめたうえで呼び出す側で行ってください。
-「が」などが濁点と分かれている場合だけを直したいときは、次の質問の方法が使えます。
-
-**「が」が「か」と濁点に分かれていて、濁点が変換不可になります。**
-macOS で作ったファイル名などでは、「が」が「か」（U+304B）と結合用の濁点（U+3099）の2つに分かれていることがあります（NFD）。
-本ライブラリは1つずつ判定するため、濁点 U+3099 は `NOT_MJ_CHARACTER` として報告します。
-一方、半濁点 U+309A は「か゚」（JIS X 0213 の 1-04-87）などの結合文字列に使われるので範囲内として扱い、
-分かれた「ぱ」（U+306F U+309A）は分かれたまま `isFullyConverted()` が `true` になります。
-
-かなと濁点・半濁点の組だけを1文字に合成してから渡すと、どちらも1文字の「が」「ぱ」になります。
-文字列全体を NFC にしないので、CJK互換漢字（塚 U+FA10 など）は変わりません。
-
-```java
-private static final Pattern KANA_WITH_MARK =
-        Pattern.compile("[\\u3041-\\u3096\\u309D\\u30A1-\\u30FA\\u30FD][\\u3099\\u309A]");
-
-/** かなと、それに続く結合用の濁点・半濁点の組だけを NFC で1文字にする。 */
-static String composeKanaMarks(String s) {
-    return KANA_WITH_MARK.matcher(s).replaceAll(
-            m -> Matcher.quoteReplacement(Normalizer.normalize(m.group(), Normalizer.Form.NFC)));
-}
-
-MjShrinker.getDefault().shrink(composeKanaMarks(text));
-```
-
-- 1文字にできない組（「か゚」など）は、そのまま残ります。
-- 合成すると文字列の長さが変わるため、報告の位置（`start`・`end`）は合成した後の文字列での位置になります。元の文字列はそのまま保存しておいてください。
+既定で使わない情報源をすべて有効にすると（[オプション](#オプション)）、1文字ずつでは 6,105字が新たに縮退し、候補なしは 22,256字になります。
 
 ## オプション
 
@@ -640,7 +585,7 @@ IPAの参照プログラム「MJ縮退マップから一意な選択」[MJ2JISX0
   0.x を使う場合は、バージョンを固定し、上げるときは [GitHub の Releases](https://github.com/automanager-site/mjshrink/releases) で変更点を確かめてください。
 - オプション（`withOptions`）を指定したときの結果は、上の「既定の変換結果」に含めません。
   ただし、オプションの結果を変える変更も Releases に書きます。
-- この方針は、テストと CI で確かめています（[変換結果と公開APIの確認](#変換結果と公開apiの確認)）。
+- この方針は、テストと CI で確かめています（[変換結果と公開APIの確認](docs/CONTRIBUTING.md#変換結果と公開apiの確認)）。
   全字の変換結果が記録と変わったとき、または公開APIに互換性のない変更があったときは、ビルドが止まります。
 - 1.0 は、この方針を守れる状態になってから出します（[docs/roadmap.md](docs/roadmap.md)）。
 
@@ -665,6 +610,88 @@ p.getProperty("version");        // "0.3.0" … mjshrink-core のバージョン
 ```
 
 `dataProperties()` のキーは、ほかに各ファイルの `*.file`・`*.sha256`・`*.entries` と `shrinkMap.issued` があります。
+
+## よくある質問
+
+**「校」や「﨑」が置き換わらないのはなぜですか。**
+セレクタなしの「校」（U+6821）や「﨑」（U+FA11、JIS X 0213 の 1-47-82）は、もともと JIS X 0213 の範囲の文字なので、そのまま残します。
+MJ文字でもありますが（`mjNameOf("校")` は MJ013846 を返します）、`shrink` では置き換えも報告もしません。
+縮退マップでの判定を知りたい場合は、`decide("MJ013846")` を使ってください。
+
+**「髙」は置き換わるのに「﨑」は置き換わらないのはなぜですか。**
+「髙」（U+9AD9）は JIS X 0213 に含まれない（Windows の拡張文字）ため、MJ文字として「高」に置き換えます。「﨑」は JIS X 0213 に含まれます。
+
+**Windows で入力した「～」「－」「―」が変換不可になります。**
+Windows（MS932）で入力した全角チルダ「～」（U+FF5E）、全角ハイフンマイナス「－」（U+FF0D）、水平線「―」（U+2015）などは、
+JIS系の「〜」（U+301C）、「−」（U+2212）、「—」（U+2014）とは別の文字です。MJ文字でもなく、判定に使う `JISX0213_UCS.json` にもないため、
+勝手に置き換えずに `NOT_MJ_CHARACTER` として報告します。
+
+- 受け取る側のシステムが MS932 で扱う場合は、むしろ JIS系の「〜」「−」「—」のほうが扱えません（Java の `windows-31j` では「?」になります）。
+  どちらに寄せるべきかは、受け取る側のシステムで決まります。
+- `ShrinkOptions.builder().replaceMs932Symbols(true)` で、10字を JIS系の字に置き換えられます（[オプション](#オプション)）。
+
+**`NO_CANDIDATE` の字を何とか置き換えたいです。**
+既定ポリシーは、IPAの参照プログラムと同じ情報源だけを使います。縮退マップには「辞書類等による関連字」などの候補がある字もありますが、
+別の字を含むことがあるため、既定では使いません（例: MJ059589 の候補は 衛・衞 の2つで、どちらかに決められません）。
+0.3 から、これらを明示的に有効にできます（[オプション](#オプション)）。
+
+**異体字セレクタ付きの字は、どう扱われますか。**
+セレクタまで含めて1文字として扱い、セレクタだけがちぎれることはありません。置き換えた場合はセレクタが外れ、
+置き換えなかった場合はセレクタも含めてそのまま残ります。報告の `original()` にもセレクタが含まれます。
+
+**出力は必ず JIS X 0213 の範囲になりますか。**
+`isFullyConverted()` が `true` のときだけです。変換不可の文字は入力のまま残ります。
+
+**どのくらい速いですか。メモリはどのくらい使いますか。**
+開発者の手元の環境（2コア4スレッドのノートPC、Windows、Temurin 17）で [性能の計測](docs/CONTRIBUTING.md#性能の計測) を実行した目安は次のとおりです。
+環境によって大きく変わるので、必要なら自分の環境で測ってください。
+
+| 処理 | 目安 |
+|---|---|
+| 最初の `getDefault()` でのデータの読み込み | 約1秒、ヒープ約40MB（1回だけ） |
+| 短い文字列（8〜31字、MJ文字2%）の変換 | 1スレッドで約55万件/秒、4スレッドで約157万件/秒 |
+| 長い文章（MJ文字1%）の変換 | 約1,400万字/秒（1,000万字で約0.7秒） |
+| MJ文字だけの文章の変換 | 置き換わる字だけで約200万字/秒、変換不可の字だけで約400万字/秒 |
+
+- 処理時間は文章の長さにほぼ比例します。MJ文字が多いほど、1件ごとに結果を作るため遅くなります。
+- 結果（`ShrinkResult`）は、変換後の文字列に加えて、置き換え・変換不可1件ごとにオブジェクトを持ちます。
+  MJ文字だけの100万字の文章では、結果が約50MBのヒープを使います。非常に長い文章でMJ文字が多い場合は、分けて変換してください。
+- `MjShrinker` は不変でスレッドセーフなので、1つのインスタンスを複数のスレッドで使い回してください。
+  `load(ClassLoader)` は呼ぶたびにデータを読み込みます（2回目以降で約0.4秒）。
+
+**`MjShrinker.load(ClassLoader)` はいつ使いますか。**
+アプリケーションサーバーやプラグインの仕組みなどで、`mjshrink-core` と `mjshrink-data` が別のクラスローダーにある場合に使います。
+通常は `getDefault()` で足ります。
+
+**Unicode の正規化（NFC）をしてから渡すべきですか。**
+本ライブラリは正規化を行いません。NFC は CJK互換漢字を統合漢字に変える（例: U+FA10 塚 → U+585A 塚）ため、
+正規化すると、MJ文字図形名の判定や報告の位置が変わります。正規化が必要な場合は、その影響を確かめたうえで呼び出す側で行ってください。
+「が」などが濁点と分かれている場合だけを直したいときは、次の質問の方法が使えます。
+
+**「が」が「か」と濁点に分かれていて、濁点が変換不可になります。**
+macOS で作ったファイル名などでは、「が」が「か」（U+304B）と結合用の濁点（U+3099）の2つに分かれていることがあります（NFD）。
+本ライブラリは1つずつ判定するため、濁点 U+3099 は `NOT_MJ_CHARACTER` として報告します。
+一方、半濁点 U+309A は「か゚」（JIS X 0213 の 1-04-87）などの結合文字列に使われるので範囲内として扱い、
+分かれた「ぱ」（U+306F U+309A）は分かれたまま `isFullyConverted()` が `true` になります。
+
+かなと濁点・半濁点の組だけを1文字に合成してから渡すと、どちらも1文字の「が」「ぱ」になります。
+文字列全体を NFC にしないので、CJK互換漢字（塚 U+FA10 など）は変わりません。
+
+```java
+private static final Pattern KANA_WITH_MARK =
+        Pattern.compile("[\\u3041-\\u3096\\u309D\\u30A1-\\u30FA\\u30FD][\\u3099\\u309A]");
+
+/** かなと、それに続く結合用の濁点・半濁点の組だけを NFC で1文字にする。 */
+static String composeKanaMarks(String s) {
+    return KANA_WITH_MARK.matcher(s).replaceAll(
+            m -> Matcher.quoteReplacement(Normalizer.normalize(m.group(), Normalizer.Form.NFC)));
+}
+
+MjShrinker.getDefault().shrink(composeKanaMarks(text));
+```
+
+- 1文字にできない組（「か゚」など）は、そのまま残ります。
+- 合成すると文字列の長さが変わるため、報告の位置（`start`・`end`）は合成した後の文字列での位置になります。元の文字列はそのまま保存しておいてください。
 
 ## データの出典と帰属表示
 
@@ -697,217 +724,13 @@ IPAの著作物であること、加工したこと、ライセンスを表示�
 
 IPAが公開している「MJ縮退マップ 一意な変換表」はリポジトリに同梱していません（突き合わせの際に手元に取得します）。
 
-## データの生成
+## 開発と公開
 
-データの生成は通常のビルドに含めていません。`mjshrink-tools` を手動で実行して生成し、生成物をコミットします。
-生成物は、ライセンスごとに次の2か所に出力されます。
+ビルド・テスト・データの生成など、mjshrink 自体を変更する人向けの説明は別のファイルにあります。
 
-| 出力先 | ファイル | ライセンス |
-|---|---|---|
-| `mjshrink-data/src/main/resources/site/automanager/mjshrink/data/` | `mjshrinkmap.tsv`、`mji.tsv`、`mjshrink-data.properties` | CC BY-SA 2.1 JP |
-| `mjshrink-core/src/main/resources/site/automanager/mjshrink/` | `jisx0213.tsv`、`jisx0213.properties` | MIT |
-
-同じ入力からは同じ出力になります。
-
-1. 作業用フォルダ `work/`（Gitの管理外）に、次の3ファイルを置きます。
-
-   | ファイル | 取得元 | SHA-256 |
-   |---|---|---|
-   | `MJShrinkMap.1.2.0.json` | <https://moji.or.jp/wp-content/mojikiban/oscdl/MJShrinkMap.1.2.0.json> | `275b57ecd5929edb822c05a7e4326980b7028466384afe323ed7209f48acd8cd` |
-   | `mji.00602.xlsx` | <https://moji.or.jp/wp-content/uploads/2024/01/mji.00602.xlsx> | `f79075bf006b66c5e57a6df60503c5a01679cabbcea2f124eb3758593cf6fd3f` |
-   | `JISX0213_UCS.json` | <https://raw.githubusercontent.com/mandel59/mj2jisx0213/16fe410c1a31e436c1d0e2eb7047e7871b34ef4d/JISX0213_UCS.json> | `78c3e822083f03b6a8fb9482229b49884ff55d2bbb0f1252e5d159c3a3b248e5` |
-
-   ```powershell
-   New-Item -ItemType Directory -Force work | Out-Null
-   Invoke-WebRequest https://moji.or.jp/wp-content/mojikiban/oscdl/MJShrinkMap.1.2.0.json -OutFile work\MJShrinkMap.1.2.0.json
-   Invoke-WebRequest https://moji.or.jp/wp-content/uploads/2024/01/mji.00602.xlsx -OutFile work\mji.00602.xlsx
-   Invoke-WebRequest https://raw.githubusercontent.com/mandel59/mj2jisx0213/16fe410c1a31e436c1d0e2eb7047e7871b34ef4d/JISX0213_UCS.json -OutFile work\JISX0213_UCS.json
-   Get-FileHash work\* -Algorithm SHA256
-   ```
-
-2. 生成します。
-
-   ```powershell
-   .\mvnw.cmd -pl mjshrink-tools -am -P generate-data -DskipTests process-classes
-   ```
-
-   入力の場所は `-Dmjshrink.shrinkMap=...`、`-Dmjshrink.mji=...`、`-Dmjshrink.jisx0213=...`、出力先は `-Dmjshrink.dataOut=...`（mjshrink-data）と `-Dmjshrink.coreOut=...`（mjshrink-core）で変えられます。
-   入力のSHA-256が上の表と異なる場合は警告を出します。縮退マップに未知のキーや想定外の値があれば、黙って読み飛ばさずに止まります。
-   生成元の版とSHA-256は `mjshrink-data.properties` と `jisx0213.properties` に記録されます。
-
-3. テストを実行し（`.\mvnw.cmd clean verify`）、差分を確認してコミットします。
-   出力するファイルを増やしたり移したりしたときは、`clean` を付けないと前のビルドのファイルが `target/` に残り、jar に入ってしまいます。
-
-## 一意な変換表との突き合わせ
-
-IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と、全字の変換先（UCS・JIS X 0213）と備考を突き合わせます。
-通常のテストとは分けてあり、プロファイルで明示的に実行します。変換表のファイルはコミットしません。
-
-```powershell
-Invoke-WebRequest https://moji.or.jp/wp-content/mojikiban/lab/xb657/MJSU.1.2.0.json -OutFile work\MJSU.1.2.0.json
-.\mvnw.cmd -P verify-unique-map verify
-```
-
-一致しない字は、テストの失敗メッセージと `mjshrink-tools/target/unique-map-mismatches.tsv` に一覧で出力されます。
-0.3.0 時点の結果は **58,862字中 58,862字一致（不一致 0件）** です（既定ポリシー。オプションは突き合わせの対象外）。
-mjshrink で変換不可の字は、参照プログラムの表記（変換先「＿」U+FF3F・1-01-18、備考「候補なし」または「別紙参照」）に読み替えて比べます。
-
-## ビルド
-
-Maven のインストールは不要です。Maven Wrapper（`mvnw` / `mvnw.cmd`）が Maven 3.9.16 を取得して使います。JDK 17 以降が必要です（[使い始める](#使い始める)）。
-
-```powershell
-.\mvnw.cmd verify      # ビルドとテスト
-.\mvnw.cmd install     # ローカルのMavenリポジトリにインストール
-```
-
-macOS・Linux では `./mvnw` を使います。
-
-### 変換結果と公開APIの確認
-
-`verify` では、[変換結果の互換性とバージョンの付け方](#変換結果の互換性とバージョンの付け方)を守れているかを、次の2つで確かめます。
-
-**全字の変換結果（`ResultsFingerprintTest`）**
-
-既定と5つのオプションの設定それぞれで、次の結果を1行ずつの文字列にし、その SHA-256 と結果の種類ごとの件数を
-[`expected-results.properties`](mjshrink-core/src/test/resources/site/automanager/mjshrink/expected-results.properties) の記録と比べます。
-
-- `decisions()`: MJ縮退マップの全58,862字の判定
-- `shrink()`: MJ文字情報一覧表のすべての文字（IVS・SVS を含む）を1文字ずつ変換した結果
-- `shrink()`: U+0000〜U+10FFFF のすべての符号位置を1つずつ変換した結果
-
-記録には SHA-256 と件数だけを置き、変換結果そのもの（縮退マップ由来のデータ）は置きません。
-`JisRange.JDK_SJIS_0213` は範囲が実行中の JDK で決まるため、対象にしていません。
-
-記録と違うとテストが失敗し、`default.*` が変わったか（既定の変換結果が変わった）、オプションの結果だけが変わったかを表示します。
-全結果は `mjshrink-core/target/results-fingerprint/` に書き出されるので、変更前のコードでも書き出して比べると、変わった字が分かります。
-
-```powershell
-# 変更前のコード（main など）で、全結果を書き出す。書き出したフォルダは別の場所に移しておく
-.\mvnw.cmd -pl mjshrink-core -am test "-Dtest=ResultsFingerprintTest" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dmjshrink.results.dump=true"
-```
-
-変更が意図どおりなら、記録を書き換えてコミットします。既定の変換結果が変わった場合はメジャーバージョンを上げ（1.0 より前はマイナー）、
-オプションの結果だけが変わった場合も Releases に書きます。
-
-```powershell
-.\mvnw.cmd -pl mjshrink-core -am test "-Dtest=ResultsFingerprintTest" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dmjshrink.results.update=true"
-```
-
-**公開APIの互換性（japicmp）**
-
-`mjshrink-core` の公開API（public・protected）を、Maven Central に公開した直前の版（親 POM の `mjshrink.api.baseline`）の jar と比べます。
-バイナリまたはソースの互換性のない変更があるとビルドが止まり、`mjshrink-core/target/japicmp/` に差分の一覧が出ます。
-
-- 互換性のない変更を意図して入れる場合は、同じ変更で親 POM の `mjshrink.api.breakOnIncompatible` を `false` にし、バージョンの付け方に従って番号を上げます。
-  次の版を公開したら `true` に戻します。
-- 比べる相手を Maven Central から取得するため、`main` のバージョンは公開した版と同じ番号にせず、次の版の `-SNAPSHOT` にしておきます
-  （同じ番号だと、手元でビルドした jar と比べてしまい、確認になりません）。
-
-### Javadoc
-
-```powershell
-.\mvnw.cmd install -DskipTests
-.\mvnw.cmd -pl mjshrink-core,mjshrink-tools javadoc:javadoc
-```
-
-`mjshrink-core/target/reports/apidocs/index.html`（tools は `mjshrink-tools/target/reports/apidocs/`）に出力されます。
-説明の抜けや誤りがあれば警告とし、警告が1つでもあれば失敗します。
-
-### 既定の文字コードを変えたテスト
-
-既定の文字コードは、Java 17 の日本語版 Windows では MS932、Java 18 以降は UTF-8 です。
-入出力が既定の文字コードに依存していないことを確かめるため、変更したときは両方でテストを実行してください。
-
-```powershell
-.\mvnw.cmd clean verify "-DargLine=-Dfile.encoding=MS932"
-.\mvnw.cmd clean verify "-DargLine=-Dfile.encoding=UTF-8"
-```
-
-既定の文字コードを使う誤りは、UTF-8 での実行では検出できず、MS932 での実行でだけ検出されます。
-
-### 性能の計測
-
-性能の目安を測るコマンド（`mjshrink-tools` の `Benchmark`）があります。通常のビルドには含めず、プロファイルで明示的に実行します。
-Maven とは別の JVM（ヒープ 2GB）で実行し、結果を画面と `mjshrink-tools/target/benchmark.tsv` に出力します。数分かかります。
-
-```powershell
-.\mvnw.cmd -pl mjshrink-tools -am -P benchmark process-classes
-```
-
-| シナリオ | 内容 |
-|---|---|
-| `load` | データの読み込み（1回目と、2回目以降） |
-| `short` | 短い文字列（8〜31字、MJ文字2%）100万件を1スレッドで変換 |
-| `threads` | `short` と同じ100万件を、1つのインスタンスを共有して複数スレッドで変換 |
-| `long` | 1つの長い文章（MJ文字1%）100万字・1,000万字を変換。結果が使うヒープも測る |
-| `mj-replace`、`mj-unconvertible` | 置き換わる字だけ・変換不可の字だけの文章（100万字） |
-
-- 文章は、漢字3割・かな5割・英数2割に MJ文字を混ぜて作ります。字の候補はデータから集め、乱数の種を固定しているので、毎回同じ文章になります。
-- 各シナリオは、ウォームアップ（3回）のあとに5回測り、時間の中央値・最小・最大と処理量を出します。
-- 次のプロパティで条件を変えられます。
-  - `-Dmjshrink.bench.scenarios=short,long`（シナリオの指定）
-  - `-Dmjshrink.bench.iterations=10`、`-Dmjshrink.bench.warmup=5`（回数）
-  - `-Dmjshrink.bench.scale=0.1`（件数と長さの倍率）
-  - `-Dmjshrink.bench.threads=8`（スレッド数。既定は CPU の数）
-  - `-Dmjshrink.bench.heap=4g`（ヒープ）
-- JMH のような厳密な計測ではありません。変更の前後で比べる場合は、同じPCで、ほかの処理を止めて測ってください。
-- 通常のテストでは、このコマンドが壊れていないことだけを、ごく小さい量で確かめています（性能そのものは確かめません）。
-
-### CI
-
-GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）で、main へのプッシュとプルリクエストのたびに次を実行します。
-
-- Windows と Linux で、既定の文字コードを MS932 と UTF-8 にしたテスト（Java 17）。テストが実際にその文字コードで動いたことも確かめます
-- Java 21 でのテスト
-- Javadoc の生成（警告があれば失敗）
-
-一意な変換表との突き合わせは、変換表をリポジトリに置かないため CI では実行しません。データを生成し直したときは、手元で実行してください。
-
-## Maven Central への公開
-
-`mjshrink-parent`・`mjshrink-core`・`mjshrink-data`・`mjshrink` を公開しています（`mjshrink-tools` は公開しません）。
-0.3.0 を 2026-12-14 に公開しました。署名の GPG 鍵のフィンガープリントは `A6ECB37044B9B9C0B7981E8E80DA36C1A408A46E` です（keyserver.ubuntu.com）。
-`v` で始まるタグをプッシュすると、GitHub Actions（[.github/workflows/release.yml](.github/workflows/release.yml)）が
-テスト・署名を行って Central Portal にアップロードします。**公開（Publish）は自動では行いません。** Central Portal の画面で確かめてから公開します。
-
-### 最初に1回だけ行う準備
-
-1. [Central Portal](https://central.sonatype.com/) にアカウントを作り、名前空間 `site.automanager` を登録する。
-   表示された確認用の文字列を、`automanager.site` の DNS に TXT レコードとして追加し、確認（Verify）する。
-2. Central Portal の「View Account」→「Generate User Token」で、トークン（ユーザー名とパスワード）を作る。
-3. 署名用の GPG 鍵を作り、公開鍵を鍵サーバーに送る。
-
-   ```powershell
-   gpg --full-generate-key
-   gpg --keyserver keyserver.ubuntu.com --send-keys <鍵ID>
-   gpg --armor --export-secret-keys <鍵ID>    # Secrets に登録する秘密鍵
-   ```
-
-4. GitHub のリポジトリの Settings → Environments で `maven-central` を作り、次の Secrets を登録する。
-
-   | 名前 | 値 |
-   |---|---|
-   | `MAVEN_CENTRAL_USERNAME` | トークンのユーザー名 |
-   | `MAVEN_CENTRAL_PASSWORD` | トークンのパスワード |
-   | `MAVEN_GPG_PRIVATE_KEY` | `gpg --armor --export-secret-keys` の出力（全体） |
-   | `MAVEN_GPG_PASSPHRASE` | 秘密鍵のパスフレーズ |
-
-### 公開のたびに行うこと
-
-1. すべての POM のバージョンを公開するバージョンにし（`-SNAPSHOT` なし）、コミットする（例: `.\mvnw.cmd versions:set "-DnewVersion=0.4.0" "-DgenerateBackupPoms=false"`）。
-2. `v` + バージョンのタグ（例: `v0.3.0`）を付けてプッシュする。タグとバージョンが違えばワークフローは止まります。
-3. Central Portal の Deployments で、検証（Validated）が通ったことと中身を確かめ、「Publish」を押す。公開したバージョンは取り消せません。
-4. 公開したら、すべての POM のバージョンを次の版の `-SNAPSHOT` にし、親 POM の `mjshrink.api.baseline` を公開したバージョンにする
-   （`mjshrink.api.breakOnIncompatible` を `false` にしていた場合は `true` に戻す）。Maven Central に反映されてから（数十分）コミットする。
-
-手元で公開用の束の中身だけを確かめる（署名・アップロードしない）場合:
-
-```powershell
-.\mvnw.cmd -P release deploy -Dgpg.skip "-Dmjshrink.central.skipUpload=true"
-```
-
-`target/central-publishing/central-bundle.zip` に出力されます。
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md): [ビルド](docs/CONTRIBUTING.md#ビルド)（変換結果と公開APIの確認、Javadoc、既定の文字コードを変えたテスト、性能の計測、CI）、[データの生成](docs/CONTRIBUTING.md#データの生成)、[一意な変換表との突き合わせ](docs/CONTRIBUTING.md#一意な変換表との突き合わせ)
+- [docs/RELEASING.md](docs/RELEASING.md): Maven Central への公開
+- [docs/roadmap.md](docs/roadmap.md): 今後の予定と決定事項
 
 ## ライセンス
 
