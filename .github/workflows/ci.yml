@@ -6,6 +6,8 @@
 # - Javadoc を、警告があれば失敗する設定で生成する。
 # - verify で、全字の変換結果が記録と同じこと（ResultsFingerprintTest）と、公開APIに互換性のない変更がないこと
 #   （japicmp。Maven Central の直前の版と比べる）を確かめる（README の「変換結果と公開APIの確認」）。
+# - 使う Action は、タグではなくコミットの SHA で固定し、版をコメントに残す（タグは付け替えられるため）。
+#   更新は Dependabot（.github/dependabot.yml）の PR で受け取る。
 # - 一意な変換表との突き合わせ（-P verify-unique-map）は、変換表をリポジトリに置かないため、ここでは実行しない。
 
 name: CI
@@ -41,11 +43,11 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: ${{ matrix.java }}
@@ -76,7 +78,7 @@ jobs:
 
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: surefire-reports-${{ matrix.os }}-java${{ matrix.java }}-${{ matrix.encoding }}
           # 全字の変換結果が記録と違ったときの全結果（results-fingerprint）と、公開APIの差分（japicmp）も残す
@@ -90,11 +92,11 @@ jobs:
   javadoc:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'

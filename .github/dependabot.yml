@@ -1,0 +1,37 @@
+# 依存の更新を PR で受け取る（README の「ビルド」と .github/workflows を参照）
+#
+# - github-actions: ワークフローの Action。SHA で固定しているので、SHA と版のコメントを一緒に上げる PR が来る。
+# - maven: pom.xml のライブラリと Maven プラグイン。
+#   site.automanager（このプロジェクト自身）は対象にしない。
+#   mjshrink.api.baseline（japicmp で比べる直前の版）は、公開のたびに手で上げる。
+# - どちらも週に1回、月曜の朝（日本時間）に確かめる。マージは CI が通ってから手で行う。
+
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    groups:
+      github-actions:
+        patterns: ['*']
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Tokyo
+    ignore:
+      - dependency-name: 'site.automanager:*'
+    groups:
+      maven-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: build
