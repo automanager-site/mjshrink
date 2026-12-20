@@ -3,6 +3,8 @@
 # - v で始まるタグ（例: v0.3.0）をプッシュすると動く。タグとプロジェクトのバージョンが違えば止まる。
 # - テストを実行し、ソースと Javadoc の jar を作り、GPG で署名して Central Portal にアップロードする。
 # - 公開（Publish）は自動では行わない。Central Portal の Deployments で中身を確かめてから公開する。
+# - 使う Action は、タグではなくコミットの SHA で固定し、版をコメントに残す（タグは付け替えられるため）。
+#   更新は Dependabot（.github/dependabot.yml）の PR で受け取る。
 # - 次の Secrets を、リポジトリの Settings → Environments → maven-central に登録しておく。
 #     MAVEN_CENTRAL_USERNAME  Central Portal のトークンのユーザー名
 #     MAVEN_CENTRAL_PASSWORD  Central Portal のトークンのパスワード
@@ -27,11 +29,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: maven-central
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '17'
@@ -64,7 +66,7 @@ jobs:
 
       - name: Upload the bundle
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: central-bundle
           path: target/central-publishing/central-bundle.zip
