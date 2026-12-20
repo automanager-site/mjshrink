@@ -50,6 +50,23 @@ Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録�
 
 下の決定事項（案C）に従い、jar 形式の `mjshrink` を加えた。
 
+## 次の版（未公開。バージョン番号は未定）
+
+### 置き換え先が範囲外の字を「置き換え済み」と報告していた不具合の修正
+
+- `JisRange.custom` で範囲を狭めると（例: MS932 で書き出せる字だけ）、置き換え先が範囲外の字（𩸽・俱・鷗 など）も
+  置き換え済みとして報告され、`isFullyConverted()` が `true` になっていた。出力はその範囲で表せなかった。
+- 置き換え先が範囲外なら置き換えず、`UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE` として報告するようにした。
+  `decide`・`decisions` も同じ判定を返す。MS932 系の記号の置き換え（`replaceMs932Symbols`）も同じ扱い。
+- 既定（`getDefault()`）と `IPA_JISX0213_UCS`・`JDK_SJIS_0213` の範囲では、変換結果は 0.3.0 と変わらない
+  （置き換え先がすべて範囲内のため。全字の判定と、全符号位置・全MJ文字の `shrink` の結果を 0.3.0 と比べて確認した）。
+- 変わるのは、`JisRange.custom` で範囲を狭めた場合だけ。MS932 の範囲では、既定ポリシーで置き換える 27,584字のうち 6,989字が変換不可になる。
+
+公開APIの変更（互換性がない点）:
+
+- `UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE` を加えた（列挙の最後）。`UnconvertibleReason` のすべての値を
+  `default` なしの `switch` 式で扱っている利用者のコードは、再コンパイルでエラーになる。リリースノート（Releases）に書く。
+
 ## 決定事項: 利用者が `mjshrink-core` と `mjshrink-data` の両方を追加する手間への対応
 
 **決定**: まとめ用の artifact `mjshrink`（`mjshrink-core` と `mjshrink-data` に依存し、自身のコードは持たない）を用意する。

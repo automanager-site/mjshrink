@@ -19,7 +19,8 @@ import java.util.Optional;
  * @param end      入力の文字列での終了位置（この位置は含まない）。異体字セレクタも含む
  * @param original 元の文字（異体字セレクタ付きの場合はセレクタも含む）。{@code input.substring(start, end)} と等しい
  * @param mjName   MJ文字図形名。MJ文字でない場合（{@link UnconvertibleReason#UNKNOWN_VARIATION_SEQUENCE}、
- *                 {@link UnconvertibleReason#NOT_MJ_CHARACTER}）は空
+ *                 {@link UnconvertibleReason#NOT_MJ_CHARACTER}、MS932 系の記号の
+ *                 {@link UnconvertibleReason#REPLACEMENT_OUT_OF_RANGE}）は空
  * @param reason   置き換えなかった理由
  * @param candidates 候補の一覧。{@link UnconvertibleReason#AMBIGUOUS_FALLBACK} のときだけ入り、それ以外は空（変更できない）
  */

@@ -9,7 +9,10 @@ package site.automanager.mjshrink;
  *
  * <p>{@link #NO_CANDIDATE}、{@link #EXCLUDED_BY_EXCEPTION_LIST}、{@link #UNDETERMINED}、{@link #AMBIGUOUS_FALLBACK} は MJ文字で、
  * {@link Unconvertible#mjName()} にMJ文字図形名が入る。{@link #UNKNOWN_VARIATION_SEQUENCE} と {@link #NOT_MJ_CHARACTER} は
- * MJ文字ではなく、MJ文字図形名は空になる。
+ * MJ文字ではなく、MJ文字図形名は空になる。{@link #REPLACEMENT_OUT_OF_RANGE} は、MJ文字ならMJ文字図形名が入り、
+ * MS932 系の記号（{@link ShrinkOptions#replaceMs932Symbols()}）なら空になる。
+ *
+ * <p>値は今後の版で増えることがある。{@code switch} で扱う場合は、知らない値の扱い（{@code default}）も書いておくとよい。
  *
  * <p>本ライブラリは、置き換え先を推測で補わない。変換不可の文字をどう扱うか（人が確認する、別の字に置き換える、
  * 「〓」などの代替文字にする、そのまま通すなど）は、利用する側で決める。
@@ -65,7 +68,20 @@ public enum UnconvertibleReason {
      *
      * <p>既定の範囲では、ASCII（U+0000〜U+007F）と JIS X 0201 の半角カタカナ（U+FF61〜U+FF9F）は、範囲内としてそのまま残し、報告しない。
      */
-    NOT_MJ_CHARACTER("MJ文字でもJIS X 0213の文字でもない");
+    NOT_MJ_CHARACTER("MJ文字でもJIS X 0213の文字でもない"),
+
+    /**
+     * 置き換え先はあるが、その字が {@link ShrinkOptions#jisRange()} の範囲にないため、置き換えなかった。
+     *
+     * <p>{@link JisRange#custom(String, java.util.function.IntPredicate)} で範囲を狭めた場合に起きる。
+     * 置き換え先は常に IPA の JIS X 0213 の表の字なので、既定の範囲（{@link JisRange#IPA_JISX0213_UCS}）では起きない。
+     * 例: MS932 で書き出せる字だけを範囲にすると、「鷗」（U+9DD7、MJ文字で置き換え先は自分自身）はこれに当たる。
+     * 範囲に入らない字に置き換えても、受け取る側のシステムでは扱えないため、置き換えずに入力のまま残す。
+     *
+     * <p>置き換え先が何だったかは、範囲を変えていないインスタンス（{@link MjShrinker#getDefault()} など）の
+     * {@link MjShrinker#decide(String)} で確かめられる。
+     */
+    REPLACEMENT_OUT_OF_RANGE("置き換え先が範囲外");
 
     private final String label;
 
