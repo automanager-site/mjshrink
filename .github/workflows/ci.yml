@@ -4,6 +4,8 @@
 #   既定の文字コードを使う誤りは、UTF-8 での実行では見つからず、MS932 での実行でだけ見つかるため。
 # - Java 21（既定の文字コードは UTF-8）でもテストする。
 # - Javadoc を、警告があれば失敗する設定で生成する。
+# - verify で、全字の変換結果が記録と同じこと（ResultsFingerprintTest）と、公開APIに互換性のない変更がないこと
+#   （japicmp。Maven Central の直前の版と比べる）を確かめる（README の「変換結果と公開APIの確認」）。
 # - 一意な変換表との突き合わせ（-P verify-unique-map）は、変換表をリポジトリに置かないため、ここでは実行しない。
 
 name: CI
@@ -77,7 +79,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: surefire-reports-${{ matrix.os }}-java${{ matrix.java }}-${{ matrix.encoding }}
-          path: '*/target/surefire-reports/'
+          # 全字の変換結果が記録と違ったときの全結果（results-fingerprint）と、公開APIの差分（japicmp）も残す
+          path: |
+            */target/surefire-reports/
+            */target/results-fingerprint/
+            */target/japicmp/
           if-no-files-found: ignore
           retention-days: 7
 
