@@ -210,7 +210,8 @@ cd mjshrink
 
 ```powershell
 $M = "$env:USERPROFILE\.m2\repository\site\automanager"
-jshell --class-path "$M\mjshrink-core\0.3.0\mjshrink-core-0.3.0.jar;$M\mjshrink-data\0.3.0\mjshrink-data-0.3.0.jar" docs\check-install.jsh
+$V = "0.4.0-SNAPSHOT"   # pom.xml の <version>（main では次の版の -SNAPSHOT）
+jshell --class-path "$M\mjshrink-core\$V\mjshrink-core-$V.jar;$M\mjshrink-data\$V\mjshrink-data-$V.jar" docs\check-install.jsh
 ```
 
 `OK mjshrink MJ028902 -> U+9AD8, shrinkMap 1.2.0` と表示されれば成功です。
@@ -612,6 +613,8 @@ IPAの参照プログラム「MJ縮退マップから一意な選択」[MJ2JISX0
   0.x を使う場合は、バージョンを固定し、上げるときは [GitHub の Releases](https://github.com/automanager-site/mjshrink/releases) で変更点を確かめてください。
 - オプション（`withOptions`）を指定したときの結果は、上の「既定の変換結果」に含めません。
   ただし、オプションの結果を変える変更も Releases に書きます。
+- この方針は、テストと CI で確かめています（[変換結果と公開APIの確認](#変換結果と公開apiの確認)）。
+  全字の変換結果が記録と変わったとき、または公開APIに互換性のない変更があったときは、ビルドが止まります。
 - 1.0 は、この方針を守れる状態になってから出します（[docs/roadmap.md](docs/roadmap.md)）。
 
 ### 使っている版を確かめる
@@ -733,6 +736,47 @@ Maven のインストールは不要です。Maven Wrapper（`mvnw` / `mvnw.cmd`
 
 macOS・Linux では `./mvnw` を使います。
 
+### 変換結果と公開APIの確認
+
+`verify` では、[変換結果の互換性とバージョンの付け方](#変換結果の互換性とバージョンの付け方)を守れているかを、次の2つで確かめます。
+
+**全字の変換結果（`ResultsFingerprintTest`）**
+
+既定と5つのオプションの設定それぞれで、次の結果を1行ずつの文字列にし、その SHA-256 と結果の種類ごとの件数を
+[`expected-results.properties`](mjshrink-core/src/test/resources/site/automanager/mjshrink/expected-results.properties) の記録と比べます。
+
+- `decisions()`: MJ縮退マップの全58,862字の判定
+- `shrink()`: MJ文字情報一覧表のすべての文字（IVS・SVS を含む）を1文字ずつ変換した結果
+- `shrink()`: U+0000〜U+10FFFF のすべての符号位置を1つずつ変換した結果
+
+記録には SHA-256 と件数だけを置き、変換結果そのもの（縮退マップ由来のデータ）は置きません。
+`JisRange.JDK_SJIS_0213` は範囲が実行中の JDK で決まるため、対象にしていません。
+
+記録と違うとテストが失敗し、`default.*` が変わったか（既定の変換結果が変わった）、オプションの結果だけが変わったかを表示します。
+全結果は `mjshrink-core/target/results-fingerprint/` に書き出されるので、変更前のコードでも書き出して比べると、変わった字が分かります。
+
+```powershell
+# 変更前のコード（main など）で、全結果を書き出す。書き出したフォルダは別の場所に移しておく
+.\mvnw.cmd -pl mjshrink-core -am test "-Dtest=ResultsFingerprintTest" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dmjshrink.results.dump=true"
+```
+
+変更が意図どおりなら、記録を書き換えてコミットします。既定の変換結果が変わった場合はメジャーバージョンを上げ（1.0 より前はマイナー）、
+オプションの結果だけが変わった場合も Releases に書きます。
+
+```powershell
+.\mvnw.cmd -pl mjshrink-core -am test "-Dtest=ResultsFingerprintTest" "-Dsurefire.failIfNoSpecifiedTests=false" "-Dmjshrink.results.update=true"
+```
+
+**公開APIの互換性（japicmp）**
+
+`mjshrink-core` の公開API（public・protected）を、Maven Central に公開した直前の版（親 POM の `mjshrink.api.baseline`）の jar と比べます。
+バイナリまたはソースの互換性のない変更があるとビルドが止まり、`mjshrink-core/target/japicmp/` に差分の一覧が出ます。
+
+- 互換性のない変更を意図して入れる場合は、同じ変更で親 POM の `mjshrink.api.breakOnIncompatible` を `false` にし、バージョンの付け方に従って番号を上げます。
+  次の版を公開したら `true` に戻します。
+- 比べる相手を Maven Central から取得するため、`main` のバージョンは公開した版と同じ番号にせず、次の版の `-SNAPSHOT` にしておきます
+  （同じ番号だと、手元でビルドした jar と比べてしまい、確認になりません）。
+
 ### Javadoc
 
 ```powershell
@@ -824,9 +868,11 @@ GitHub Actions（[.github/workflows/ci.yml](.github/workflows/ci.yml)）で、ma
 
 ### 公開のたびに行うこと
 
-1. すべての POM のバージョンを公開するバージョンにし（`-SNAPSHOT` なし）、コミットする。
+1. すべての POM のバージョンを公開するバージョンにし（`-SNAPSHOT` なし）、コミットする（例: `.\mvnw.cmd versions:set "-DnewVersion=0.4.0" "-DgenerateBackupPoms=false"`）。
 2. `v` + バージョンのタグ（例: `v0.3.0`）を付けてプッシュする。タグとバージョンが違えばワークフローは止まります。
 3. Central Portal の Deployments で、検証（Validated）が通ったことと中身を確かめ、「Publish」を押す。公開したバージョンは取り消せません。
+4. 公開したら、すべての POM のバージョンを次の版の `-SNAPSHOT` にし、親 POM の `mjshrink.api.baseline` を公開したバージョンにする
+   （`mjshrink.api.breakOnIncompatible` を `false` にしていた場合は `true` に戻す）。Maven Central に反映されてから（数十分）コミットする。
 
 手元で公開用の束の中身だけを確かめる（署名・アップロードしない）場合:
 

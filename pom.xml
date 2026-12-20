@@ -6,7 +6,7 @@
 
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink-parent</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>mjshrink-parent</name>
@@ -56,7 +56,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <maven.compiler.release>17</maven.compiler.release>
     <!-- 再現可能なビルドのため、jar内のタイムスタンプを固定する -->
-    <project.build.outputTimestamp>2026-12-09T00:00:00Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-20T05:43:14Z</project.build.outputTimestamp>
 
     <!-- リポジトリ直下（LICENSE などの置き場所） -->
     <mjshrink.rootDir>${maven.multiModuleProjectDirectory}</mjshrink.rootDir>
@@ -90,6 +90,12 @@
     <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
     <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
     <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+    <japicmp-maven-plugin.version>1.0.0</japicmp-maven-plugin.version>
+
+    <!-- 公開APIの互換性の確認（mjshrink-core の japicmp）。比べる相手は Maven Central に公開した直前の版。公開のたびに上げる -->
+    <mjshrink.api.baseline>0.3.0</mjshrink.api.baseline>
+    <!-- 互換性のない変更を意図して入れる場合だけ false にする（README の「公開APIの互換性の確認」） -->
+    <mjshrink.api.breakOnIncompatible>true</mjshrink.api.breakOnIncompatible>
   </properties>
 
   <dependencyManagement>
@@ -225,6 +231,11 @@
           <groupId>org.sonatype.central</groupId>
           <artifactId>central-publishing-maven-plugin</artifactId>
           <version>${central-publishing-maven-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <groupId>com.github.siom79.japicmp</groupId>
+          <artifactId>japicmp-maven-plugin</artifactId>
+          <version>${japicmp-maven-plugin.version}</version>
         </plugin>
         <plugin>
           <!-- Javadoc の生成: .\mvnw.cmd -pl mjshrink-core javadoc:javadoc（出力先 mjshrink-core/target/reports/apidocs） -->

@@ -7,7 +7,7 @@
   <parent>
     <groupId>site.automanager</groupId>
     <artifactId>mjshrink-parent</artifactId>
-    <version>0.3.0</version>
+    <version>0.4.0-SNAPSHOT</version>
   </parent>
 
   <artifactId>mjshrink-core</artifactId>
@@ -46,6 +46,38 @@
 
   <build>
     <plugins>
+      <plugin>
+        <!--
+          公開APIの互換性の確認。Maven Central の直前の版（mjshrink.api.baseline）と比べ、
+          互換性のない変更（バイナリ・ソース）があればビルドを止める。結果は target/japicmp/ に出る。
+        -->
+        <groupId>com.github.siom79.japicmp</groupId>
+        <artifactId>japicmp-maven-plugin</artifactId>
+        <configuration>
+          <oldVersion>
+            <dependency>
+              <groupId>${project.groupId}</groupId>
+              <artifactId>${project.artifactId}</artifactId>
+              <version>${mjshrink.api.baseline}</version>
+              <type>jar</type>
+            </dependency>
+          </oldVersion>
+          <parameter>
+            <onlyModified>true</onlyModified>
+            <breakBuildOnBinaryIncompatibleModifications>${mjshrink.api.breakOnIncompatible}</breakBuildOnBinaryIncompatibleModifications>
+            <breakBuildOnSourceIncompatibleModifications>${mjshrink.api.breakOnIncompatible}</breakBuildOnSourceIncompatibleModifications>
+          </parameter>
+        </configuration>
+        <executions>
+          <execution>
+            <id>api-compatibility</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>cmp</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-jar-plugin</artifactId>
