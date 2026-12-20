@@ -31,6 +31,9 @@ import java.util.function.IntPredicate;
  * </table>
  *
  * <p>MJ文字の置き換え先は、どの表を選んでも IPA の表で JIS X 0213 の範囲の字になる。
+ * 置き換え先が選んだ表の範囲にない場合は置き換えず、{@link UnconvertibleReason#REPLACEMENT_OUT_OF_RANGE} として報告する
+ * （MS932 系の記号の置き換えも同じ）。そのため {@link ShrinkResult#isFullyConverted()} が {@code true} なら、
+ * 出力の字はすべて、選んだ表の範囲の字になる。
  */
 public final class JisRange {
 
@@ -68,6 +71,9 @@ public final class JisRange {
      *
      * <p>{@code inRange} が {@code true} を返す符号位置を範囲内とする。ASCII なども、範囲内にしたければ {@code true} を返すこと。
      * {@code inRange} は複数のスレッドから同時に呼ばれてもよいようにすること。
+     *
+     * <p>置き換え先がこの範囲にない字は、置き換えずに {@link UnconvertibleReason#REPLACEMENT_OUT_OF_RANGE} として報告する。
+     * たとえば MS932 で書き出せる字だけを範囲にすると、置き換え先が MS932 にない字（「鷗」など）は変換不可になる。
      *
      * @param name    名前（{@link #toString()} に使う）
      * @param inRange 符号位置を受け取り、範囲内なら {@code true} を返す関数

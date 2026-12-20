@@ -10,6 +10,7 @@ import java.nio.charset.Charset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -310,6 +311,89 @@ class ShrinkOptionsTest {
         String ivs = cp(0x2D6DD, 0xE0101);
         assertEquals(UnconvertibleReason.NO_CANDIDATE,
                 with(ShrinkOptions.builder().jisRange(everything)).shrink(ivs).unconvertibles().get(0).reason());
+    }
+
+    // ---- 置き換え先が範囲外 ----
+
+    /** MS932（windows-31j）で書き出せる字だけを範囲にする。 */
+    private static JisRange ms932Range() {
+        Charset ms932 = Charset.forName("windows-31j");
+        return JisRange.custom("MS932", c -> ms932.newEncoder().canEncode(Character.toString(c)));
+    }
+
+    @Test
+    void 範囲を狭めると置き換え先が範囲外の字は変換不可として報告する() {
+        MjShrinker s = with(ShrinkOptions.builder().jisRange(ms932Range()));
+        // 𩸽 U+29E3D・俱 U+4FF1・鷗 U+9DD7 は、既定ポリシーでは自分自身に置き換わる（JIS X 0213 の字）が、MS932 にはない
+        // 𠮷 U+20BB7 は MS932 にある 吉 に置き換わる。髙 U+9AD9 は MS932 にあるので範囲内としてそのまま残す
+        String hokke = cp(0x29E3D);
+        String yoshi = cp(0x20BB7);
+        ShrinkResult r = s.shrink(hokke + "\u4FF1\u9DD7" + yoshi + "髙");
+        assertEquals(hokke + "\u4FF1\u9DD7吉髙", r.text());
+        assertEquals(List.of(yoshi), r.replacements().stream().map(Replacement::original).toList());
+        assertEquals(List.of(
+                new Unconvertible(0, 2, hokke, Optional.of("MJ055217"), UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE),
+                new Unconvertible(2, 3, "\u4FF1", Optional.of("MJ006798"), UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE),
+                new Unconvertible(3, 4, "\u9DD7", Optional.of("MJ029690"), UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE)),
+                r.unconvertibles());
+        assertFalse(r.isFullyConverted());
+        // decide も shrink と食い違わない。範囲を変えていないインスタンスでは置き換え先を引ける
+        assertEquals(Optional.of(new Decision.NoConversion("MJ029690", UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE)),
+                s.decide("MJ029690"));
+        assertTrue(DEFAULT.decide("MJ029690").orElseThrow() instanceof Decision.Convert);
+    }
+
+    @Test
+    void 範囲を狭めても置き換えた字はすべて範囲内() {
+        Charset ms932 = Charset.forName("windows-31j");
+        MjShrinker s = with(ShrinkOptions.builder().jisRange(ms932Range()).enable(FallbackSource.values()));
+        MjShrinker wide = with(ShrinkOptions.builder().enable(FallbackSource.values()));
+        int outOfRange = 0;
+        for (Map.Entry<String, Decision> e : s.decisions().entrySet()) {
+            Decision d = e.getValue();
+            if (d instanceof Decision.Convert c) {
+                assertTrue(ms932.newEncoder().canEncode(c.replacement()), c.mjName());
+                assertEquals(wide.decisions().get(e.getKey()), d);
+            } else if (((Decision.NoConversion) d).reason() == UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE) {
+                // 範囲を変えなければ置き換えていた字で、その置き換え先は MS932 にない
+                Decision.Convert c = (Decision.Convert) wide.decisions().get(e.getKey());
+                assertFalse(ms932.newEncoder().canEncode(c.replacement()), c.mjName());
+                outOfRange++;
+            } else {
+                assertEquals(wide.decisions().get(e.getKey()), d);
+            }
+        }
+        assertTrue(outOfRange > 0);
+        // 既定ポリシーで置き換える 27,584字のうち、置き換え先が MS932 にないのは 6,989字
+        assertEquals(6989, count(with(ShrinkOptions.builder().jisRange(ms932Range()))).get("REPLACEMENT_OUT_OF_RANGE"));
+    }
+
+    @Test
+    void 記号の置き換え先が範囲外なら変換不可として報告する() {
+        // ASCII だけを範囲にすると、＼→\ は範囲内、～→〜 は範囲外
+        MjShrinker s = with(ShrinkOptions.builder().jisRange(JisRange.custom("ASCII", c -> c < 0x80)).replaceMs932Symbols(true));
+        ShrinkResult r = s.shrink("＼～");
+        assertEquals("\\～", r.text());
+        assertEquals(List.of(new Replacement(0, 1, "＼", Optional.empty(), "\\", "1-01-32", Basis.MS932_SYMBOL)), r.replacements());
+        assertEquals(List.of(new Unconvertible(1, 2, "～", Optional.empty(), UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE)),
+                r.unconvertibles());
+    }
+
+    @Test
+    void 既定と組み込みの範囲では置き換え先が範囲外にならない() {
+        // 置き換え先はすべて IPA の表の字なので、既定の範囲では範囲外の報告は出ない（0.3.0 と同じ結果）
+        Set<Integer> ipa = ShrinkData.loadJisTable().codePoints();
+        MjShrinker all = with(ShrinkOptions.builder().enable(FallbackSource.values()));
+        all.decisions().values().forEach(d -> {
+            if (d instanceof Decision.Convert c) {
+                c.replacement().codePoints().forEach(x -> assertTrue(ipa.contains(x) || MjShrinker.isJisX0201(x), c.mjName()));
+            }
+        });
+        for (MjShrinker s : List.of(DEFAULT, all,
+                with(ShrinkOptions.builder().jisRange(JisRange.JDK_SJIS_0213).enable(FallbackSource.values())))) {
+            assertFalse(count(s).containsKey("REPLACEMENT_OUT_OF_RANGE"), s.options().toString());
+        }
+        assertEquals(DEFAULT.decisions(), with(ShrinkOptions.builder().jisRange(JisRange.JDK_SJIS_0213)).decisions());
     }
 
     // ---- ビルダー ----

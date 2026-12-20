@@ -37,7 +37,9 @@ import java.util.function.IntPredicate;
  *       「校」のようにMJ文字でもある字も、セレクタがなければここに当たる</li>
  *   <li>MJ文字情報一覧表の「実装したUCS」「実装したMoji_JohoコレクションIVS」「実装したSVS」に一致する文字は、
  *       そのMJ文字図形名について既定ポリシーで判定し、置き換える（{@link ShrinkResult#replacements()}）か、
- *       そのまま残して報告する（{@link ShrinkResult#unconvertibles()}）。置き換えた場合、セレクタは外れる</li>
+ *       そのまま残して報告する（{@link ShrinkResult#unconvertibles()}）。置き換えた場合、セレクタは外れる。
+ *       置き換え先が {@link ShrinkOptions#jisRange()} の範囲にない場合は置き換えず、
+ *       {@link UnconvertibleReason#REPLACEMENT_OUT_OF_RANGE} として報告する（既定の範囲では起きない）</li>
  *   <li>異体字セレクタ付きで、その組み合わせが一覧表にないものは、そのまま残して
  *       {@link UnconvertibleReason#UNKNOWN_VARIATION_SEQUENCE} として報告する</li>
  *   <li>それ以外（絵文字、ハングル、Windows の全角チルダ「～」U+FF5E など）は、そのまま残して
@@ -93,8 +95,9 @@ public final class MjShrinker {
         this.defaultDecisions = base.defaultDecisions;
         this.options = options;
         this.inRange = options.jisRange().resolve(ipaRange(data));
+        Map<String, Decision> withSources;
         if (options.sources().isEmpty()) {
-            this.decisions = defaultDecisions;
+            withSources = defaultDecisions;
         } else {
             FallbackSelection fallback = new FallbackSelection(options.sources(), options.chooser());
             Map<String, Decision> map = new LinkedHashMap<>(defaultDecisions);
@@ -103,8 +106,31 @@ public final class MjShrinker {
                     fallback.decide(data.entries.get(e.getKey())).ifPresent(e::setValue);
                 }
             }
-            this.decisions = Collections.unmodifiableMap(map);
+            withSources = Collections.unmodifiableMap(map);
         }
+        this.decisions = restrictToRange(withSources, inRange);
+    }
+
+    /**
+     * 置き換え先が範囲外の判定を、{@link UnconvertibleReason#REPLACEMENT_OUT_OF_RANGE} の変換不可に変える。
+     * 置き換え先は IPA の JIS X 0213 の表の字なので、既定の範囲では何も変わらない（そのときは元のマップをそのまま返す）。
+     */
+    private static Map<String, Decision> restrictToRange(Map<String, Decision> decisions, IntPredicate inRange) {
+        Map<String, Decision> map = null;
+        for (Map.Entry<String, Decision> e : decisions.entrySet()) {
+            if (e.getValue() instanceof Decision.Convert c && !allInRange(c.replacement(), inRange)) {
+                if (map == null) {
+                    map = new LinkedHashMap<>(decisions);
+                }
+                map.put(e.getKey(), new Decision.NoConversion(c.mjName(), UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE));
+            }
+        }
+        return map == null ? decisions : Collections.unmodifiableMap(map);
+    }
+
+    /** 文字列のすべての符号位置が範囲内なら {@code true}。 */
+    private static boolean allInRange(String s, IntPredicate inRange) {
+        return s.codePoints().allMatch(inRange);
     }
 
     /** 既定の範囲: ASCII・JIS X 0201 の半角カタカナと、IPA の JIS X 0213 の表。 */
@@ -231,6 +257,12 @@ public final class MjShrinker {
             String mj = data.mjByText.get(element);
             if (mj == null) {
                 Ms932Symbols.Target symbol = !hasSelector && options.replaceMs932Symbols() ? Ms932Symbols.TABLE.get(cp) : null;
+                if (symbol != null && !allInRange(symbol.replacement(), inRange)) {
+                    unconvertibles.add(new Unconvertible(start, i, element, Optional.empty(),
+                            UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE));
+                    out.append(element);
+                    continue;
+                }
                 if (symbol != null) {
                     replacements.add(new Replacement(start, i, element, Optional.empty(), symbol.replacement(),
                             symbol.jisX0213(), Basis.MS932_SYMBOL));
