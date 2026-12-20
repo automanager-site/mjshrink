@@ -13,6 +13,7 @@
   <artifactId>mjshrink</artifactId>
   <name>mjshrink</name>
   <description>
+    外字・異体字（MJ文字）が混ざった氏名や住所などのデータを JIS X 0213 の範囲の字にそろえ、名寄せ・重複チェック・システム連携での照合をしやすくするためのライブラリ。元の文字列はそのまま保存し、そろえた文字列は照合用に別に持つ使い方を推奨する。
     mjshrink-core（変換エンジン、MIT）と mjshrink-data（MJ縮退マップ・MJ文字情報一覧表を加工したデータ、CC BY-SA 2.1 JP）を
     まとめて取り込むための artifact。自身のコードは持たない。
     データのライセンスは CC BY-SA 2.1 JP で、データを改変して配布する場合は CC BY-SA が継承される。

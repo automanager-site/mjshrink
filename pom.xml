@@ -10,7 +10,10 @@
   <packaging>pom</packaging>
 
   <name>mjshrink-parent</name>
-  <description>MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字を JIS X 0213 に縮退するJavaライブラリ（親POM）</description>
+  <description>
+    外字・異体字（MJ文字）が混ざった氏名や住所などのデータを JIS X 0213 の範囲の字にそろえ、名寄せ・重複チェック・システム連携での照合をしやすくするためのライブラリ。元の文字列はそのまま保存し、そろえた文字列は照合用に別に持つ使い方を推奨する。
+    MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字を JIS X 0213 に縮退するJavaライブラリ（親POM）
+  </description>
   <url>https://github.com/automanager-site/mjshrink</url>
 
   <licenses>
