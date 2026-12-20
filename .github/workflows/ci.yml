@@ -5,7 +5,7 @@
 # - Java 21（既定の文字コードは UTF-8）でもテストする。
 # - Javadoc を、警告があれば失敗する設定で生成する。
 # - verify で、全字の変換結果が記録と同じこと（ResultsFingerprintTest）と、公開APIに互換性のない変更がないこと
-#   （japicmp。Maven Central の直前の版と比べる）を確かめる（README の「変換結果と公開APIの確認」）。
+#   （japicmp。Maven Central の直前の版と比べる）を確かめる（docs/CONTRIBUTING.md の「変換結果と公開APIの確認」）。
 # - 使う Action は、タグではなくコミットの SHA で固定し、版をコメントに残す（タグは付け替えられるため）。
 #   更新は Dependabot（.github/dependabot.yml）の PR で受け取る。
 # - 一意な変換表との突き合わせ（-P verify-unique-map）は、変換表をリポジトリに置かないため、ここでは実行しない。

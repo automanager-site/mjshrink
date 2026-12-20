@@ -1,4 +1,4 @@
-# 依存の更新を PR で受け取る（README の「ビルド」と .github/workflows を参照）
+# 依存の更新を PR で受け取る（docs/CONTRIBUTING.md の「ビルド」と .github/workflows を参照）
 #
 # - github-actions: ワークフローの Action。SHA で固定しているので、SHA と版のコメントを一緒に上げる PR が来る。
 # - maven: pom.xml のライブラリと Maven プラグイン。
