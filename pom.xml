@@ -73,7 +73,7 @@
     <mjshrink.test.excludedGroups>unique-map</mjshrink.test.excludedGroups>
 
     <!-- 依存ライブラリ -->
-    <junit.version>5.14.5</junit.version>
+    <junit.version>6.1.3</junit.version>
     <jackson.version>2.23.1</jackson.version>
 
     <!-- プラグイン -->
