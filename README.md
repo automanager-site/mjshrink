@@ -398,6 +398,7 @@ static Match compare(MjShrinker shrinker, String x, String y) {
 | セレクタなしで JIS X 0213 に含まれる文字 | そのまま。報告しない |
 | MJ文字情報一覧表の「実装したUCS」「実装したMoji_JohoコレクションIVS」「実装したSVS」に一致する文字 | 既定ポリシーで判定し、置き換える（`replacements`）か、そのまま残して報告する（`unconvertibles`） |
 | セレクタ付きで、その組み合わせが一覧表にない文字 | そのまま残して報告する（`UNKNOWN_VARIATION_SEQUENCE`） |
+| 対になっていないサロゲート（U+D800〜U+DFFF の片方だけ。壊れた文字列） | そのまま残して報告する（`UNPAIRED_SURROGATE`） |
 | 上のいずれでもない文字（絵文字、ハングル、Windows の「～」など） | そのまま残して報告する（`NOT_MJ_CHARACTER`） |
 
 - ASCII と JIS X 0201 の半角カタカナは JIS X 0213 に含まれませんが、JIS X 0213 を扱うシステムの多くは JIS X 0201 も一緒に扱えるため、
@@ -427,6 +428,7 @@ static Match compare(MjShrinker shrinker, String x, String y) {
 | `UNKNOWN_VARIATION_SEQUENCE` | セレクタ付きの組み合わせが、MJ文字情報一覧表にない | なし | セレクタを外して扱ってよいかを判断する |
 | `NOT_MJ_CHARACTER` | MJ文字でも JIS X 0213 の文字でもない（ASCII と JIS X 0201 の半角カタカナは報告しない） | なし | 受け取る側のシステムで扱えるかを確かめる（[よくある質問](#よくある質問)） |
 | `REPLACEMENT_OUT_OF_RANGE` | 置き換え先が、選んだ範囲（`JisRange`）にない。`JisRange.custom` で範囲を狭めた場合だけ起きる（既定の範囲では起きない） | MJ文字ならあり（MS932 系の記号ならなし） | 人が確かめて決める。範囲を変えていないインスタンスの `decide` で置き換え先を確かめられる |
+| `UNPAIRED_SURROGATE` | 対になっていないサロゲート（U+D800〜U+DFFF の片方だけ）。字ではなく、文字列が壊れている。範囲の判定より先に判定する | なし | 入力のデータを直す（文字列を UTF-16 の単位の途中で切った、文字コードの変換に失敗した、など） |
 
 ### 縮退する字としない字の内訳
 

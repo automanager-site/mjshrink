@@ -78,7 +78,8 @@ class BreakdownTest {
         assertEquals(1, m.get("R.EXCEPTION_LIST"));
         assertEquals(29_981, m.get("U.NO_CANDIDATE"), "MJ文字だが縮退しない（候補なし）");
         assertEquals(11, m.get("U.EXCLUDED_BY_EXCEPTION_LIST"), "MJ文字だが縮退しない（例外リスト）");
-        assertEquals(1_059_997, m.get("U.NOT_MJ_CHARACTER"), "MJ文字ではない（割り当てのない符号位置とサロゲートを含む）");
+        assertEquals(1_057_949, m.get("U.NOT_MJ_CHARACTER"), "MJ文字ではない（割り当てのない符号位置を含む）");
+        assertEquals(2_048, m.get("U.UNPAIRED_SURROGATE"), "サロゲート（U+D800〜U+DFFF）を1つだけ渡した場合");
         assertEquals(256, m.get("U.UNKNOWN_VARIATION_SEQUENCE"), "異体字セレクタ単体");
         assertEquals(Character.MAX_CODE_POINT + 1, m.entrySet().stream()
                 .filter(e -> !e.getKey().startsWith("R.")).mapToInt(Map.Entry::getValue).sum());
