@@ -169,3 +169,26 @@ Invoke-WebRequest https://moji.or.jp/wp-content/mojikiban/lab/xb657/MJSU.1.2.0.j
 一致しない字は、テストの失敗メッセージと `mjshrink-tools/target/unique-map-mismatches.tsv` に一覧で出力されます。
 0.3.0 時点の結果は **58,862字中 58,862字一致（不一致 0件）** です（既定ポリシー。オプションは突き合わせの対象外）。
 mjshrink で変換不可の字は、参照プログラムの表記（変換先「＿」U+FF3F・1-01-18、備考「候補なし」または「別紙参照」）に読み替えて比べます。
+
+## Java の外で使う変換表の書き出し
+
+ブラウザなど Java の外で同じ変換をするための変換表と、その確認用の正解データを書き出します（`mjshrink-tools` の `WebTableExporter`）。
+通常のビルドには含めず、プロファイルで明示的に実行します。書き出したファイルはこのリポジトリにはコミットしません。
+
+```powershell
+.\mvnw.cmd -pl mjshrink-tools -am -P web-table -DskipTests process-classes
+```
+
+`mjshrink-tools/target/web-table/` に次の2つが出力されます。出力先は `-Dmjshrink.webTable.out=...` で変えられます。
+
+| ファイル | 内容 | ライセンス |
+|---|---|---|
+| `mjshrink-table.tsv` | MJ文字情報一覧表のすべての文字（IVS・SVS を含む）を既定の設定で1字ずつ変換した結果と、そのまま残る符号位置の範囲 | CC BY-SA 2.1 JP（MJ縮退マップと MJ文字情報一覧表を加工したデータ） |
+| `mjshrink-golden.tsv` | いろいろな文字列を変換した結果（正解データ） | CC BY-SA 2.1 JP（変換結果に縮退マップ由来の値を含むため） |
+
+`shrink()` は入力を「1字＋続く異体字セレクタ」の単位に分け、単位ごとに表を引くだけで、前後の字は結果に影響しません。
+そのため、表を引く処理（サロゲートと異体字セレクタの扱いを含む）を別の言語で書けば、同じ結果になります。
+正解データで、その処理が mjshrink と同じ結果になることを確かめてください。
+オプション（`ShrinkOptions`）の結果は書き出しません。
+
+使う側では、ファイルの冒頭の注記（原著作物とライセンス）を残し、IPAの著作物であることとライセンスを表示してください。
