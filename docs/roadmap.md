@@ -50,7 +50,12 @@ Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録�
 
 下の決定事項（案C）に従い、jar 形式の `mjshrink` を加えた。
 
-## 0.4.0（未公開）
+## 0.4.0（済み。2026-12-21 に Maven Central に公開）
+
+- タグ `v0.4.0`（コミット `7adc2e9`）から、GitHub Actions の Release ワークフローで署名・アップロードし、
+  2026-12-21 に Central Portal で Publish した。
+- 公開した artifact: `site.automanager:mjshrink-parent`・`mjshrink-core`・`mjshrink-data`・`mjshrink`（いずれも 0.4.0）。
+
 
 ### 置き換え先が範囲外の字を「置き換え済み」と報告していた不具合の修正
 
@@ -137,7 +142,7 @@ Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録�
   MJ文字情報一覧表のすべての文字の `shrink()`、U+0000〜U+10FFFF のすべての符号位置の `shrink()` の結果を1行ずつの文字列にし、
   その SHA-256 と件数を `expected-results.properties` の記録と比べる。
   記録は 0.3.0 のコードでも同じ値になることを確かめた（6つの設定すべて）。
-- **公開APIの互換性**: japicmp で、`mjshrink-core` を Maven Central の直前の版（`mjshrink.api.baseline`、今は 0.3.0）と比べる。
+- **公開APIの互換性**: japicmp で、`mjshrink-core` を Maven Central の直前の版（`mjshrink.api.baseline`、今は 0.4.0）と比べる。
   バイナリ・ソースの互換性のない変更があればビルドを止める。
 
 ### 理由
@@ -146,8 +151,8 @@ Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録�
   縮退マップに載らない字（範囲の判定、MS932 系の記号）の結果は、変わっても気づけなかった。
 - 記録を SHA-256 と件数だけにしたのは、縮退マップ由来の変換結果そのものを `mjshrink-core`（MIT）に置かないため。
   変わった字は、テストが書き出す全結果を変更の前後で比べて確かめる。
-- 比べる相手を Maven Central から取得するため、`main` のバージョンを次の版の `-SNAPSHOT`（今は 0.4.0-SNAPSHOT）にした。
-  公開した版と同じ番号のままだと、手元でビルドした jar と比べてしまう。この次の版は 0.4.0 として公開する。
+- 比べる相手を Maven Central から取得するため、`main` のバージョンを次の版の `-SNAPSHOT`（今は 0.5.0-SNAPSHOT）にした。
+  公開した版と同じ番号のままだと、手元でビルドした jar と比べてしまう。
 
 ### 未判断のこと
 

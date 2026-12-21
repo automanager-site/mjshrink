@@ -3,7 +3,7 @@
 mjshrink を Maven Central に公開する人向けの手順です。ビルドとテストは [CONTRIBUTING.md](CONTRIBUTING.md) にあります。
 
 `mjshrink-parent`・`mjshrink-core`・`mjshrink-data`・`mjshrink` を公開しています（`mjshrink-tools` は公開しません）。
-0.3.0 を 2026-12-14 に公開しました。署名の GPG 鍵のフィンガープリントは `A6ECB37044B9B9C0B7981E8E80DA36C1A408A46E` です（keyserver.ubuntu.com）。
+0.4.0 を 2026-12-21 に公開しました（0.3.0 は 2026-12-14）。署名の GPG 鍵のフィンガープリントは `A6ECB37044B9B9C0B7981E8E80DA36C1A408A46E` です（keyserver.ubuntu.com）。
 `v` で始まるタグをプッシュすると、GitHub Actions（[.github/workflows/release.yml](../.github/workflows/release.yml)）が
 テスト・署名を行って Central Portal にアップロードします。**公開（Publish）は自動では行いません。** Central Portal の画面で確かめてから公開します。
 
