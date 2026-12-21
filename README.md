@@ -213,7 +213,7 @@ cd mjshrink
 
 ```powershell
 $M = "$env:USERPROFILE\.m2\repository\site\automanager"
-$V = "0.4.0-SNAPSHOT"   # pom.xml の <version>（main では次の版の -SNAPSHOT）
+$V = "0.5.0-SNAPSHOT"   # pom.xml の <version>（main では次の版の -SNAPSHOT）
 jshell --class-path "$M\mjshrink-core\$V\mjshrink-core-$V.jar;$M\mjshrink-data\$V\mjshrink-data-$V.jar" docs\check-install.jsh
 ```
 
