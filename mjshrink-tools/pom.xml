@@ -111,6 +111,43 @@
     </profile>
 
     <!--
+      ブラウザなど Java の外で同じ変換をするための変換表と正解データを書き出す（通常のビルドには含めない）。
+      ./mvnw -pl mjshrink-tools -am -P web-table -DskipTests process-classes
+    -->
+    <profile>
+      <id>web-table</id>
+      <properties>
+        <mjshrink.webTable.out>${project.build.directory}/web-table</mjshrink.webTable.out>
+      </properties>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>web-table</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>java</goal>
+                </goals>
+                <configuration>
+                  <mainClass>site.automanager.mjshrink.tools.WebTableExporter</mainClass>
+                  <arguments>
+                    <argument>--out</argument>
+                    <argument>${mjshrink.webTable.out}</argument>
+                    <argument>--version</argument>
+                    <argument>${project.version}</argument>
+                  </arguments>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+
+    <!--
       性能の目安を測る（通常のビルドには含めない）。Maven とは別の JVM で実行し、結果を target/benchmark.tsv にも書き出す。
       ./mvnw -pl mjshrink-tools -am -P benchmark process-classes
     -->
