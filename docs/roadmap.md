@@ -72,7 +72,7 @@ Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録�
 - `UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE` を加えた（列挙の最後）。`UnconvertibleReason` のすべての値を
   `default` なしの `switch` 式で扱っている利用者のコードは、再コンパイルでエラーになる。リリースノート（Releases）に書く。
 
-## 0.5.0（準備中）
+## 0.5.0（未公開）
 
 ### 対になっていないサロゲートを、専用の理由で報告する
 
@@ -178,7 +178,7 @@ Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録�
 - 記録を SHA-256 と件数だけにしたのは、縮退マップ由来の変換結果そのものを `mjshrink-core`（MIT）に置かないため。
   変わった字は、テストが書き出す全結果を変更の前後で比べて確かめる。
 - 比べる相手を Maven Central から取得するため、`main` のバージョンを次の版の `-SNAPSHOT`（今は 0.5.0-SNAPSHOT）にした。
-  公開した版と同じ番号のままだと、手元でビルドした jar と比べてしまう。
+  公開した版と同じ番号のままだと、手元でビルドした jar と比べてしまう。この次の版は 0.5.0 として公開する。
 
 ### 未判断のこと
 
