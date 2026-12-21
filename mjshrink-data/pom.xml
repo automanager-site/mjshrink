@@ -7,7 +7,7 @@
   <parent>
     <groupId>site.automanager</groupId>
     <artifactId>mjshrink-parent</artifactId>
-    <version>0.5.0-SNAPSHOT</version>
+    <version>0.5.0</version>
   </parent>
 
   <artifactId>mjshrink-data</artifactId>
