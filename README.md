@@ -19,7 +19,7 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 | 㐖田 | 㐖田（そのまま） | `unconvertibles`: 㐖 U+3416（MJ000013、`NO_CANDIDATE`） |
 | ＡＢＣ商事 | ＡＢＣ商事（そのまま） | `unconvertibles`: Ａ・Ｂ・Ｃ（`NOT_MJ_CHARACTER`） |
 
-（0.3.0 の既定ポリシー `MjShrinker.getDefault()` での実行結果。変換不可の字は勝手に変えず、`isFullyConverted()` が `false` になります）
+（0.4.0 の既定ポリシー `MjShrinker.getDefault()` での実行結果。変換不可の字は勝手に変えず、`isFullyConverted()` が `false` になります）
 
 文字情報基盤（MJ）の文字を含む文字列を、IPAの「MJ縮退マップ」に基づいて JIS X 0213 の範囲の文字に置き換えます。
 
@@ -29,7 +29,7 @@ MJ縮退マップ（MJ Shrink Map）に基づき、文字情報基盤の文字�
 - 候補の選び方（既定ポリシー）は、IPAの参照プログラム MJ2JISX0213 の「一意な変換」を忠実に再現しています。
   IPAの「MJ縮退マップ 一意な変換表」Ver.1.2.0 と全58,862字で一致することを確認しています（[突き合わせ](docs/CONTRIBUTING.md#一意な変換表との突き合わせ)）。
 
-バージョン 0.3.0。Java 17 以降。Maven Central で公開しています（`site.automanager:mjshrink:0.3.0`）。今後の予定は [docs/roadmap.md](docs/roadmap.md) にあります。
+バージョン 0.4.0。Java 17 以降。Maven Central で公開しています（`site.automanager:mjshrink:0.4.0`）。今後の予定は [docs/roadmap.md](docs/roadmap.md) にあります。
 
 **目次:** [モジュール](#モジュール) ・ [使い始める](#使い始める) ・ [使い方](#使い方) ・ [オプション](#オプション) ・ [既定ポリシー](#既定ポリシー) ・ [対象外](#対象外) ・ [変換結果の互換性とバージョンの付け方](#変換結果の互換性とバージョンの付け方) ・ [よくある質問](#よくある質問) ・ [データの出典と帰属表示](#データの出典と帰属表示) ・ [開発と公開](#開発と公開) ・ [ライセンス](#ライセンス)
 
@@ -85,7 +85,7 @@ $env:JAVA_HOME
 <dependency>
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
 </dependency>
 ```
 
@@ -97,7 +97,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'site.automanager:mjshrink:0.3.0'
+    implementation 'site.automanager:mjshrink:0.4.0'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -111,19 +111,19 @@ tasks.withType(JavaCompile).configureEach {
 <dependency>
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink-core</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
 </dependency>
 <dependency>
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink-data</artifactId>
-  <version>0.3.0</version>
+  <version>0.4.0</version>
 </dependency>
 ```
 
 ```groovy
 dependencies {
-    implementation 'site.automanager:mjshrink-core:0.3.0'
-    runtimeOnly 'site.automanager:mjshrink-data:0.3.0'   // データだけでクラスを含まないため runtimeOnly で足りる
+    implementation 'site.automanager:mjshrink-core:0.4.0'
+    runtimeOnly 'site.automanager:mjshrink-data:0.4.0'   // データだけでクラスを含まないため runtimeOnly で足りる
 }
 ```
 
@@ -149,16 +149,16 @@ public class Hello {
 
 ### jar を直接使う
 
-ビルドツールを使わない場合は、Maven Central から2つの jar（`mjshrink-core-0.3.0.jar`、`mjshrink-data-0.3.0.jar`）を取得してクラスパスに置きます
-（`https://repo1.maven.org/maven2/site/automanager/mjshrink-core/0.3.0/` など）。
+ビルドツールを使わない場合は、Maven Central から2つの jar（`mjshrink-core-0.4.0.jar`、`mjshrink-data-0.4.0.jar`）を取得してクラスパスに置きます
+（`https://repo1.maven.org/maven2/site/automanager/mjshrink-core/0.4.0/` など）。
 コンパイルには core だけ、実行には両方が必要です。
 
 ```powershell
-javac -encoding UTF-8 -cp mjshrink-core-0.3.0.jar -d classes src\example\Hello.java
+javac -encoding UTF-8 -cp mjshrink-core-0.4.0.jar -d classes src\example\Hello.java
 ```
 
 ```powershell
-java -cp "classes;mjshrink-core-0.3.0.jar;mjshrink-data-0.3.0.jar" example.Hello
+java -cp "classes;mjshrink-core-0.4.0.jar;mjshrink-data-0.4.0.jar" example.Hello
 ```
 
 **モジュールシステム（JPMS）**
@@ -181,11 +181,11 @@ module example {
 ```
 
 ```powershell
-javac -encoding UTF-8 --module-path mjshrink-core-0.3.0.jar -d classes src\module-info.java src\example\Hello.java
+javac -encoding UTF-8 --module-path mjshrink-core-0.4.0.jar -d classes src\module-info.java src\example\Hello.java
 ```
 
 ```powershell
-java --module-path "classes;mjshrink-core-0.3.0.jar;mjshrink-data-0.3.0.jar" -m example/example.Hello
+java --module-path "classes;mjshrink-core-0.4.0.jar;mjshrink-data-0.4.0.jar" -m example/example.Hello
 ```
 
 ### ソースからビルドして使う
@@ -606,7 +606,7 @@ try (InputStream in = MjShrinker.class.getResourceAsStream(
         "/META-INF/maven/site.automanager/mjshrink-core/pom.properties")) {
     p.load(in);
 }
-p.getProperty("version");        // "0.3.0" … mjshrink-core のバージョン
+p.getProperty("version");        // "0.4.0" … mjshrink-core のバージョン
 ```
 
 `dataProperties()` のキーは、ほかに各ファイルの `*.file`・`*.sha256`・`*.entries` と `shrinkMap.issued` があります。

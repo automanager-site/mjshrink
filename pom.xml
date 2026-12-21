@@ -6,7 +6,7 @@
 
   <groupId>site.automanager</groupId>
   <artifactId>mjshrink-parent</artifactId>
-  <version>0.4.0-SNAPSHOT</version>
+  <version>0.4.0</version>
   <packaging>pom</packaging>
 
   <name>mjshrink-parent</name>
@@ -56,7 +56,7 @@
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <maven.compiler.release>17</maven.compiler.release>
     <!-- 再現可能なビルドのため、jar内のタイムスタンプを固定する -->
-    <project.build.outputTimestamp>2026-12-20T05:43:14Z</project.build.outputTimestamp>
+    <project.build.outputTimestamp>2026-12-20T13:45:07Z</project.build.outputTimestamp>
 
     <!-- リポジトリ直下（LICENSE などの置き場所） -->
     <mjshrink.rootDir>${maven.multiModuleProjectDirectory}</mjshrink.rootDir>
