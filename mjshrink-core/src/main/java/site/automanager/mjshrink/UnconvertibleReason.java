@@ -8,8 +8,8 @@ package site.automanager.mjshrink;
  * 置き換えなかった理由。置き換えなかった文字は入力のまま残る。
  *
  * <p>{@link #NO_CANDIDATE}、{@link #EXCLUDED_BY_EXCEPTION_LIST}、{@link #UNDETERMINED}、{@link #AMBIGUOUS_FALLBACK} は MJ文字で、
- * {@link Unconvertible#mjName()} にMJ文字図形名が入る。{@link #UNKNOWN_VARIATION_SEQUENCE} と {@link #NOT_MJ_CHARACTER} は
- * MJ文字ではなく、MJ文字図形名は空になる。{@link #REPLACEMENT_OUT_OF_RANGE} は、MJ文字ならMJ文字図形名が入り、
+ * {@link Unconvertible#mjName()} にMJ文字図形名が入る。{@link #UNKNOWN_VARIATION_SEQUENCE}、{@link #NOT_MJ_CHARACTER}、
+ * {@link #UNPAIRED_SURROGATE} は MJ文字ではなく、MJ文字図形名は空になる。{@link #REPLACEMENT_OUT_OF_RANGE} は、MJ文字ならMJ文字図形名が入り、
  * MS932 系の記号（{@link ShrinkOptions#replaceMs932Symbols()}）なら空になる。
  *
  * <p>値は今後の版で増えることがある。{@code switch} で扱う場合は、知らない値の扱い（{@code default}）も書いておくとよい。
@@ -61,6 +61,7 @@ public enum UnconvertibleReason {
     /**
      * MJ文字でも、JIS X 0213 の範囲（{@link ShrinkOptions#jisRange()}）の文字でもない。
      * 絵文字、ハングル、Windows（MS932）系の記号（全角チルダ「～」U+FF5E、全角ハイフンマイナス「－」U+FF0D、水平線「―」U+2015 など）が当たる。
+     * 対になっていないサロゲートは、これではなく {@link #UNPAIRED_SURROGATE} として報告する。
      *
      * <p>既定の範囲（{@link JisRange#IPA_JISX0213_UCS}）では、全角の英数字・記号（Ａ １ （ など）もこれに当たる。
      * IPA の表では JIS の全角英数字・記号が半角の ASCII に対応づけられているため。
@@ -81,7 +82,21 @@ public enum UnconvertibleReason {
      * <p>置き換え先が何だったかは、範囲を変えていないインスタンス（{@link MjShrinker#getDefault()} など）の
      * {@link MjShrinker#decide(String)} で確かめられる。
      */
-    REPLACEMENT_OUT_OF_RANGE("置き換え先が範囲外");
+    REPLACEMENT_OUT_OF_RANGE("置き換え先が範囲外"),
+
+    /**
+     * 対になっていないサロゲート（U+D800〜U+DFFF の片方だけ）。字ではなく、文字列が壊れている。
+     *
+     * <p>上位サロゲート（U+D800〜U+DBFF）の後に下位サロゲート（U+DC00〜U+DFFF）が続かない場合や、
+     * 下位サロゲートの前に上位サロゲートがない場合に当たる。文字列を UTF-16 の単位の途中で切った、
+     * 文字コードの変換に失敗した、といった入力側の不具合で起きることが多い。受け取る側で扱えるかを確かめるのではなく、
+     * 入力のデータを直す必要がある。
+     *
+     * <p>範囲の判定（{@link ShrinkOptions#jisRange()}）より先に判定するため、{@link JisRange#custom(String, java.util.function.IntPredicate)}
+     * の範囲がサロゲートを含んでいても、これとして報告する。後ろに異体字セレクタが続く場合は、セレクタも含めて1文字として報告する。
+     * 0.4.0 までは {@link #NOT_MJ_CHARACTER} として報告していた。
+     */
+    UNPAIRED_SURROGATE("対になっていないサロゲート");
 
     private final String label;
 

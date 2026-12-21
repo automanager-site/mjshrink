@@ -311,6 +311,10 @@ class ShrinkOptionsTest {
         String ivs = cp(0x2D6DD, 0xE0101);
         assertEquals(UnconvertibleReason.NO_CANDIDATE,
                 with(ShrinkOptions.builder().jisRange(everything)).shrink(ivs).unconvertibles().get(0).reason());
+        // 対になっていないサロゲートは、範囲がすべてを含んでいても報告する
+        assertEquals(UnconvertibleReason.UNPAIRED_SURROGATE,
+                with(ShrinkOptions.builder().jisRange(everything)).shrink(String.valueOf((char) 0xDC00))
+                        .unconvertibles().get(0).reason());
     }
 
     // ---- 置き換え先が範囲外 ----

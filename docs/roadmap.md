@@ -72,6 +72,23 @@ Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録�
 - `UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE` を加えた（列挙の最後）。`UnconvertibleReason` のすべての値を
   `default` なしの `switch` 式で扱っている利用者のコードは、再コンパイルでエラーになる。リリースノート（Releases）に書く。
 
+## 0.5.0（準備中）
+
+### 対になっていないサロゲートを、専用の理由で報告する
+
+- 片方だけのサロゲート（U+D800〜U+DFFF）は、これまで `NOT_MJ_CHARACTER` として報告していた。
+  対処の目安が「受け取る側のシステムで扱えるか確かめる」になり、入力のデータが壊れていることに気づきにくかった。
+- `UnconvertibleReason.UNPAIRED_SURROGATE` として報告するようにした。範囲の判定より先に判定する
+  （`JisRange.custom` の範囲がサロゲートを含んでいても報告する）。後ろの異体字セレクタは、これまでどおり1文字にまとめる。
+- 出力の文字列（`text()`）は変わらない。変わるのは報告の理由だけで、全符号位置を1つずつ変換した場合の 2,048 個
+  （`ResultsFingerprintTest` の記録を書き直した。`decisions()` と MJ文字の `shrink()` の結果は変わらない）。
+
+公開APIの変更（互換性がない点）:
+
+- `UnconvertibleReason.UNPAIRED_SURROGATE` を加えた（列挙の最後）。`UnconvertibleReason` のすべての値を
+  `default` なしの `switch` 式で扱っている利用者のコードは、再コンパイルでエラーになる。リリースノート（Releases）に書く。
+- 既定の変換結果のうち報告の理由が変わるため、バージョンの付け方（下の決定事項）では、1.0 より前なのでマイナーを上げる（0.5.0）。
+
 ## 決定事項: 利用者が `mjshrink-core` と `mjshrink-data` の両方を追加する手間への対応
 
 **決定**: まとめ用の artifact `mjshrink`（`mjshrink-core` と `mjshrink-data` に依存し、自身のコードは持たない）を用意する。

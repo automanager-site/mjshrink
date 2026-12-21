@@ -32,6 +32,8 @@ import java.util.function.IntPredicate;
  * <p>文字列は「基底の文字＋それに続く異体字セレクタ（U+FE00〜U+FE0F、U+E0100〜U+E01EF）」を1文字として扱い、
  * セレクタだけを切り離すことはない。各文字は次のように扱う。
  * <ol>
+ *   <li>対になっていないサロゲート（U+D800〜U+DFFF の片方だけ）は、そのまま残して
+ *       {@link UnconvertibleReason#UNPAIRED_SURROGATE} として報告する（範囲の判定より先に判定する）</li>
  *   <li>異体字セレクタなしの ASCII（U+0000〜U+007F）、JIS X 0201 の半角カタカナ（U+FF61〜U+FF9F）、
  *       および JIS X 0213 に含まれる文字は、そのまま残す（報告しない）。
  *       「校」のようにMJ文字でもある字も、セレクタがなければここに当たる</li>
@@ -250,6 +252,13 @@ public final class MjShrinker {
             String element = s.substring(start, i);
             boolean hasSelector = i - start > Character.charCount(cp) || CodePoints.isVariationSelector(cp);
 
+            if (isSurrogate(cp)) {
+                // codePointAt が対になっていないサロゲートをそのまま返した場合（正しい対なら補助面の符号位置になる）
+                unconvertibles.add(new Unconvertible(start, i, element, Optional.empty(),
+                        UnconvertibleReason.UNPAIRED_SURROGATE));
+                out.append(element);
+                continue;
+            }
             if (!hasSelector && inRange.test(cp)) {
                 out.append(element);
                 continue;
@@ -361,6 +370,11 @@ public final class MjShrinker {
      */
     static boolean isJisX0201(int cp) {
         return cp < 0x80 || (cp >= 0xFF61 && cp <= 0xFF9F);
+    }
+
+    /** サロゲートの符号位置（U+D800〜U+DFFF）なら {@code true}。 */
+    private static boolean isSurrogate(int cp) {
+        return cp >= Character.MIN_SURROGATE && cp <= Character.MAX_SURROGATE;
     }
 
     private Decision decisionOrNoCandidate(String mj) {

@@ -207,6 +207,35 @@ class MjShrinkerTest {
     }
 
     @Test
+    void 対になっていないサロゲートは壊れた文字列として報告し_そのまま残す() {
+        String high = String.valueOf((char) 0xD842);   // 𠮷（U+20BB7 = D842 DFB7）の上位だけ
+        String low = String.valueOf((char) 0xDFB7);    // 下位だけ
+        for (String in : new String[] {high, low}) {
+            ShrinkResult r = SHRINKER.shrink(in);
+            assertEquals(in, r.text());
+            assertEquals(new Unconvertible(0, 1, in, Optional.empty(), UnconvertibleReason.UNPAIRED_SURROGATE),
+                    onlyUnconvertible(r));
+        }
+        // 文字列の途中で切れた上位、順序が逆の対、正しい対
+        String in = "髙" + high + "a" + low + high + cp(0x20BB7);
+        ShrinkResult r = SHRINKER.shrink(in);
+        assertEquals("高" + high + "a" + low + high + "吉", r.text());
+        assertEquals(2, r.replacements().size());
+        assertEquals(java.util.List.of(
+                new Unconvertible(1, 2, high, Optional.empty(), UnconvertibleReason.UNPAIRED_SURROGATE),
+                new Unconvertible(3, 4, low, Optional.empty(), UnconvertibleReason.UNPAIRED_SURROGATE),
+                new Unconvertible(4, 5, high, Optional.empty(), UnconvertibleReason.UNPAIRED_SURROGATE)),
+                r.unconvertibles());
+    }
+
+    @Test
+    void 対になっていないサロゲートに続く異体字セレクタは_まとめて1文字として報告する() {
+        String in = String.valueOf((char) 0xD842) + cp(0xE0100);
+        Unconvertible u = onlyUnconvertible(SHRINKER.shrink(in));
+        assertEquals(new Unconvertible(0, 3, in, Optional.empty(), UnconvertibleReason.UNPAIRED_SURROGATE), u);
+    }
+
+    @Test
     void JIS_X_0213にない髙はMJ文字として高に置き換える() {
         // 髙（U+9AD9）は JIS X 0213 に含まれない（Windows の拡張文字）。MJ文字として縮退マップに従う。
         ShrinkResult r = SHRINKER.shrink("髙橋");
