@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -146,6 +147,43 @@ class MjShrinkerTest {
         Unconvertible u1 = r.unconvertibles().get(1);
         assertEquals(new Unconvertible(8, 10, emoji, Optional.empty(), UnconvertibleReason.NOT_MJ_CHARACTER), u1);
         assertTrue(!r.isFullyConverted());
+    }
+
+    @Test
+    void 入力での位置を出力での位置に変えられる() {
+        String mj041450 = cp(0x24CBD);                 // 2単位 → 校（1単位）
+        String mj059589 = cp(0x2D6DD, 0xE0101);        // 4単位、変換不可でそのまま残る
+        String mj006457 = cp(0x4E9F, 0xE0102);         // 3単位 → 丞（1単位）
+        String in = "A" + mj041450 + "校" + mj059589 + mj006457 + "z";
+        ShrinkResult r = SHRINKER.shrink(in);
+        assertEquals("A校校" + mj059589 + "丞z", r.text());
+
+        assertEquals(0, r.outputIndexOf(0));
+        assertEquals(1, r.outputIndexOf(1));            // 置き換えた字の始まり
+        assertEquals(2, r.outputIndexOf(3));            // 置き換えた字の終わり
+        assertEquals(3, r.outputIndexOf(4));            // 変換不可の字の始まり
+        assertEquals(5, r.outputIndexOf(6));            // 変換不可の字の途中（長さは変わらない）
+        assertEquals(7, r.outputIndexOf(8));
+        assertEquals(8, r.outputIndexOf(11));
+        assertEquals(r.text().length(), r.outputIndexOf(in.length()));
+
+        for (Replacement rep : r.replacements()) {
+            assertEquals(rep.replacement(), r.text().substring(r.outputIndexOf(rep.start()), r.outputIndexOf(rep.end())));
+        }
+        for (Unconvertible u : r.unconvertibles()) {
+            assertEquals(u.original(), r.text().substring(r.outputIndexOf(u.start()), r.outputIndexOf(u.end())));
+        }
+    }
+
+    @Test
+    void 置き換えた字の途中や範囲外の位置は出力での位置に変えられない() {
+        String in = cp(0x20BB7) + "野";                  // 𠮷（2単位）→ 吉
+        ShrinkResult r = SHRINKER.shrink(in);
+        assertEquals("吉野", r.text());
+        assertThrows(IllegalArgumentException.class, () -> r.outputIndexOf(1));
+        assertThrows(IndexOutOfBoundsException.class, () -> r.outputIndexOf(-1));
+        assertThrows(IndexOutOfBoundsException.class, () -> r.outputIndexOf(in.length() + 1));
+        assertEquals(0, SHRINKER.shrink("").outputIndexOf(0));
     }
 
     @Test

@@ -228,7 +228,7 @@ public final class MjShrinker {
      *
      * <p>報告される位置（{@code start}・{@code end}）は、<strong>入力</strong>の文字列での UTF-16 のインデックスで、
      * 出力（{@code text()}）での位置ではない。置き換えで長さが変わる（例: 𠮷 は2単位、置き換え先の 吉 は1単位）ため、
-     * 出力での位置が必要な場合は、置き換えの一覧から計算する。
+     * 出力での位置が必要な場合は、{@link ShrinkResult#outputIndexOf(int)} で変える。
      *
      * @param text 変換する文字列。空でもよい
      * @return 変換の結果
