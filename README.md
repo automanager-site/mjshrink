@@ -305,6 +305,17 @@ if (r.isFullyConverted()) {
 - 置き換えの記録を残す場合は、`Replacement` の内容に加えて `dataProperties()`（データの版）も残すと、後から根拠をたどれます。
 - **位置（`start`・`end`）は入力の文字列での位置**で、`text()` での位置ではありません。置き換えで長さが変わることがあります
   （例: 𠮷 U+20BB7 は2単位、置き換え先の 吉 は1単位。異体字セレクタ付きの字は、セレクタの分だけ短くなります）。
+  `text()` での位置は `outputIndexOf` で求められます（0.5.0 から）。画面で置き換えた字を強調表示するときなどに使います。
+
+  ```java
+  for (Replacement rep : r.replacements()) {
+      int from = r.outputIndexOf(rep.start());
+      int to = r.outputIndexOf(rep.end());
+      highlight(r.text(), from, to);   // text().substring(from, to) は rep.replacement() と同じ
+  }
+  ```
+
+  置き換えた字の途中の位置（例: 𠮷 の2単位の間）には出力での位置がないため、`IllegalArgumentException` になります。
 - `original()` は、常に `input.substring(start, end)` と同じです。
 - 変換した結果をもう一度変換しても、結果は変わりません（置き換え先はすべて JIS X 0213 の範囲の文字です）。
 

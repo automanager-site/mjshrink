@@ -72,6 +72,17 @@ Central Portal のアカウント・トークン・GPG 鍵・Secrets の登録�
 - `UnconvertibleReason.REPLACEMENT_OUT_OF_RANGE` を加えた（列挙の最後）。`UnconvertibleReason` のすべての値を
   `default` なしの `switch` 式で扱っている利用者のコードは、再コンパイルでエラーになる。リリースノート（Releases）に書く。
 
+## 0.5.0（準備中）
+
+### 出力での位置を求めるメソッド
+
+- `Replacement`・`Unconvertible` の `start`・`end` は入力での位置だけで、`text()` での位置は利用者が置き換えの一覧から計算する必要があった。
+- `ShrinkResult#outputIndexOf(int)` を加えた。入力での位置を `text()` での位置に変える。置き換えた字の途中の位置は
+  `IllegalArgumentException`、負の値や出力の長さを超える位置は `IndexOutOfBoundsException` にする。
+- record に項目（`outputStart` など）を足す案は、公開コンストラクタが変わり互換性がなくなるため採らなかった。
+  record はほかのフィールドを持てないため、呼び出しごとに置き換えの一覧を前から読む（置き換えの数に比例した時間）。
+- 公開APIへの追加だけで、既存のAPIと変換結果は変わらない。
+
 ## 決定事項: 利用者が `mjshrink-core` と `mjshrink-data` の両方を追加する手間への対応
 
 **決定**: まとめ用の artifact `mjshrink`（`mjshrink-core` と `mjshrink-data` に依存し、自身のコードは持たない）を用意する。
